@@ -12,6 +12,7 @@ import { ResultadosView } from "./Resultados.view";
 
 export function Placa() {
   const api = useChampionship();
+  const archive = api.seasonViewMode === "archive";
   const event = currentEvent(api.state);
   const filter = resultsClassFilter(api.state);
   const scope = { ...api.state, classFilter: filter };
@@ -33,25 +34,34 @@ export function Placa() {
 
   return (
     <ResultadosView
-      title={event ? `Clasificación Fecha · ${event.name}` : "Sin fechas"}
-      titleLine1="Clasificación"
-      titleLine2={event ? `Fecha · ${event.name}` : "Fecha"}
+      title={event ? (archive ? event.name : `Clasificación Fecha · ${event.name}`) : "Sin fechas"}
+      titleLine1={archive ? "Resultados" : "Clasificación"}
+      titleLine2={event ? (archive ? event.name : `Fecha · ${event.name}`) : "Fecha"}
       classLabel={classLabel}
-      year={String(new Date().getFullYear())}
+      year={api.viewSeasonId}
       stamp={new Date().toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}
       columns={started && event ? placaColumns(event) : []}
       legendScope="fecha"
+      archive={archive}
       note={
-        event && !started ? (
-          <p>
-            Todavía no hay resultados para esta fecha. Aparecerán cuando la comisión empiece la carga en la pestaña
-            Carga.
-          </p>
-        ) : event ? (
-          <p>
-            {formatRaceDiscardSummary(event).line}. Solo se listan regatas con al menos un resultado cargado.
-          </p>
-        ) : undefined
+        archive
+          ? event && !started
+            ? <p>No hay resultados publicados para esta fecha.</p>
+            : undefined
+          : event && !started
+            ? (
+                <p>
+                  Todavía no hay resultados para esta fecha. Aparecerán cuando la comisión empiece la carga en la pestaña
+                  Carga.
+                </p>
+              )
+            : event
+              ? (
+                  <p>
+                    {formatRaceDiscardSummary(event).line}. Solo se listan regatas con al menos un resultado cargado.
+                  </p>
+                )
+              : undefined
       }
       rows={rows}
       classNames={classNames(api.state)}

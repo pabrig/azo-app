@@ -59,14 +59,20 @@ export { ClassChips } from "./ClassChips";
 export function FechaBar({
   events,
   activeId,
-  onSelect
+  onSelect,
+  emptyMessage
 }: {
   events: { id: string; name: string }[];
   activeId: string;
   onSelect: (id: string) => void;
+  emptyMessage?: string;
 }) {
   if (!events.length) {
-    return <p className="text-xs text-slate-500 px-2 py-1">Sin fechas. Creálas en la pestaña Fechas.</p>;
+    return (
+      <p className="text-xs text-slate-500 px-2 py-1">
+        {emptyMessage || "Sin fechas. Creálas en la pestaña Fechas."}
+      </p>
+    );
   }
   return (
     <div className="class-chips-scroll flex gap-1 overflow-x-auto py-0.5">

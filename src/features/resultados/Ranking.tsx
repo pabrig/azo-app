@@ -5,6 +5,7 @@ import { ResultadosView } from "./Resultados.view";
 
 export function Ranking() {
   const api = useChampionship();
+  const archive = api.seasonViewMode === "archive";
   const filter = resultsClassFilter(api.state);
   const scope = { ...api.state, classFilter: filter };
   const resultFechas = fechasWithResults(scope);
@@ -22,11 +23,11 @@ export function Ranking() {
 
   return (
     <ResultadosView
-      title="Clasificación Final"
-      titleLine1="Clasificación"
-      titleLine2="Final"
+      title={archive ? "Campeonato general" : "Clasificación Final"}
+      titleLine1={archive ? "Campeonato" : "Clasificación"}
+      titleLine2={archive ? "general" : "Final"}
       classLabel={filter}
-      year={String(new Date().getFullYear())}
+      year={api.viewSeasonId}
       stamp={new Date().toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}
       columns={resultFechas.map((event, index) => event.name.replace("Fecha ", "F") || `F${index + 1}`)}
       rows={rows}
@@ -34,13 +35,20 @@ export function Ranking() {
       classFilter={filter}
       onClassFilter={api.setClassFilter}
       legendScope="final"
+      archive={archive}
       pdfFilename="Clasificacion_Final_CNA.pdf"
       note={
-        <p>
-          {resultFechas.length
-            ? "Menor total gana. Cada columna es el neto de esa fecha. Quienes se inscriben después reciben DNC en fechas ya corridas; las fechas futuras sin carga muestran 0 hasta publicarse."
-            : "Todavía no hay fechas con resultados cargados. La clasificación final se publicará cuando la comisión empiece la carga."}
-        </p>
+        archive ? (
+          resultFechas.length ? undefined : (
+            <p>Este campeonato archivado no tiene fechas con resultados publicados.</p>
+          )
+        ) : (
+          <p>
+            {resultFechas.length
+              ? "Menor total gana. Cada columna es el neto de esa fecha. Sin inscripción a una fecha suma DNC cuando esa fecha entra al campeonato; fechas futuras sin carga muestran 0 hasta publicarse."
+              : "Todavía no hay fechas con resultados cargados. La clasificación final se publicará cuando la comisión empiece la carga."}
+          </p>
+        )
       }
     />
   );

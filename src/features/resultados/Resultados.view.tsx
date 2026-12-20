@@ -18,6 +18,7 @@ export function ResultadosView({
   onClassFilter,
   pdfFilename,
   legendScope,
+  archive,
   note
 }: {
   title: string;
@@ -33,13 +34,14 @@ export function ResultadosView({
   onClassFilter: (value: string) => void;
   pdfFilename: string;
   legendScope: "fecha" | "final";
+  archive?: boolean;
   note?: ReactNode;
 }) {
   return (
     <div className="results-layout">
       <div className="results-layout__filters">
         <ClassChips
-          title="Clase"
+          title={archive ? "Tu clase" : "Clase"}
           names={classNames}
           value={classFilter}
           onChange={onClassFilter}
@@ -47,7 +49,7 @@ export function ResultadosView({
         />
       </div>
 
-      <ResultsScoringLegend scope={legendScope} />
+      <ResultsScoringLegend scope={legendScope} archive={archive} />
 
       <ResultsCard
         title={title}
@@ -62,10 +64,12 @@ export function ResultadosView({
 
       <div className="results-layout__footer">
         {note ? <div className="results-layout__note results-note">{note}</div> : <span />}
-        <PdfExportLink
-          disabled={!rows.length}
-          payload={{ title, classLabel, year, stamp, columns, rows, filename: pdfFilename }}
-        />
+        {!archive ? (
+          <PdfExportLink
+            disabled={!rows.length}
+            payload={{ title, classLabel, year, stamp, columns, rows, filename: pdfFilename }}
+          />
+        ) : null}
       </div>
     </div>
   );

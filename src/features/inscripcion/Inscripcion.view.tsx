@@ -21,6 +21,7 @@ export function InscripcionView({
   brief,
   canRegister,
   isAdmin,
+  readOnly,
   sailors,
   onChange,
   onSubmit,
@@ -34,6 +35,7 @@ export function InscripcionView({
   brief: Fecha | null;
   canRegister: boolean;
   isAdmin: boolean;
+  readOnly?: boolean;
   sailors: { sailor: Sailor; fechas: string }[];
   onChange: (patch: Partial<InscripcionDraft>) => void;
   onSubmit: (event: FormEvent) => void;
@@ -53,7 +55,7 @@ export function InscripcionView({
 
   return (
     <div className="inscripcion-layout space-y-3 min-w-0">
-      {canRegister ? (
+      {canRegister && !readOnly ? (
       <form onSubmit={onSubmit} className="bg-sea-800 rounded-2xl p-4 lg:p-5 border border-white/10 space-y-3 shadow-lg">
         <div className="flex items-center justify-between">
           <h2 className="font-bold">Inscripción</h2>
@@ -140,7 +142,7 @@ export function InscripcionView({
             />
           </Field>
         </div>
-        <Field label="Ver información de *">
+        <Field label="Fecha *">
           <select
             required
             value={draft.fecha}
@@ -155,8 +157,10 @@ export function InscripcionView({
             ))}
           </select>
           <p className="mt-1.5 text-[11px] text-slate-400 leading-snug">
-            Al entrar se muestra la <strong className="font-semibold text-slate-300">próxima fecha</strong>; podés
-            cambiarla para ver avisos, AR/IR u otras fechas. La inscripción incluye todo el campeonato.
+            Al entrar se preselecciona la <strong className="font-semibold text-slate-300">próxima fecha</strong>. La
+            inscripción es <strong className="font-semibold text-slate-300">por fecha</strong>: volvé a inscribirte en
+            cada fecha en la que quieras competir. Sin inscripción, la clasificación general suma{" "}
+            <strong className="font-semibold text-slate-300">DNC</strong> según la flota de esa fecha.
           </p>
         </Field>
         <button
@@ -217,8 +221,13 @@ export function InscripcionView({
                     <p className="text-[10px] text-cyan-400/80">{fechaText}</p>
                   </div>
                 </button>
-                {isAdmin ? (
-                  <button type="button" onClick={() => onDelete(sailor.id)} className="text-slate-500 text-xs px-2">
+                {isAdmin && !readOnly ? (
+                  <button
+                    type="button"
+                    onClick={() => onDelete(sailor.id)}
+                    className="text-slate-500 text-xs px-2"
+                    title="Quitar de esta fecha"
+                  >
                     ✕
                   </button>
                 ) : null}

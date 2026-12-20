@@ -207,11 +207,24 @@ export function dateNet(
 ): DateNet {
   const event = state.events.find((item) => item.id === fechaKey);
   if (!event) return emptyDateNet();
-  const entered = sailorFechas(sailor, state.events).includes(fechaKey);
-  if (!entered) return emptyDateNet();
 
   const activeIndexes = raceIndexesForScoring(event, todayIso);
   if (!activeIndexes.length) return emptyDateNet();
+
+  const entered = sailorFechas(sailor, state.events).includes(fechaKey);
+  if (!entered) {
+    const fleet = fleetSize(state, sailor.boatClass, fechaKey);
+    const dnc = fleet + 1;
+    const racePts = activeIndexes.map(() => dnc);
+    const rawActive = activeIndexes.map(() => "DNC" as const);
+    const { net, discarded, discardedRaceIndexes: discardPos } = applySeriesDiscard(
+      racePts,
+      rawActive,
+      effectiveDiscardsAllowed({ ...event, racesCount: activeIndexes.length })
+    );
+    const discardedRaceIndexes = discardPos.map((pos) => activeIndexes[pos]);
+    return { racePts, raw: rawActive, net, discarded, discardedRaceIndexes };
+  }
 
   const raw = event.scores[sailor.id] || [];
   const fleet = fleetSize(state, sailor.boatClass, fechaKey);

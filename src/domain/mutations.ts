@@ -1,13 +1,17 @@
 import { normalizeClassCategories } from "./defaults";
 import {
-  alignSailorsToChampionshipFechas,
   allChampionshipFechaIds,
   boatClasses,
   fechaKey,
+  fechaLabel,
   makeFecha,
   officialWhatsApp,
   personKey,
+  pruneSailorFechas,
   removalMatches,
+  sailorFechas,
+  sailorFechasStored,
+  unionSailorFechaIds,
   upcomingFechaId,
   uid
 } from "./model";
@@ -62,11 +66,20 @@ export function registerSailor(state: ChampionshipState, input: RegisterInput): 
   const person = { sailNumber, boatClass: input.boatClass, name };
   const removedSailors = state.removedSailors.filter((stamp) => !removalMatches(stamp, person));
   const updatedAt = Date.now();
-  const championshipFechas = allChampionshipFechaIds(state.events);
+  const registerFecha =
+    state.events.find((event) => event.id === input.fecha)?.id ||
+    state.events.find((event) => event.id === state.fecha)?.id ||
+    state.events[0]?.id;
+  if (!registerFecha) {
+    return { state, toast: "No hay fechas cargadas" };
+  }
   const focusFecha = upcomingFechaId(state.events);
+  const fechaName = fechaLabel(state.events, registerFecha);
   const existing = state.sailors.find((sailor) => personKey(sailor) === personKey(person));
   if (existing) {
     const contact = contactFromInput(input, existing);
+    const fechas = unionSailorFechaIds(existing, registerFecha);
+    const alreadyOnFecha = sailorFechasStored(existing).includes(registerFecha);
     return {
       state: selectFecha(
         {
@@ -83,7 +96,7 @@ export function registerSailor(state: ChampionshipState, input: RegisterInput): 
                   club,
                   celular: contact.celular,
                   dni: contact.dni,
-                  fechas: championshipFechas,
+                  fechas,
                   updatedAt
                 }
               : sailor
@@ -91,7 +104,7 @@ export function registerSailor(state: ChampionshipState, input: RegisterInput): 
         },
         focusFecha
       ),
-      toast: `Inscripto al campeonato · ${championshipFechas.length} fecha(s)`
+      toast: alreadyOnFecha ? `Datos actualizados · ${fechaName}` : `Inscripto en ${fechaName}`
     };
   }
   const contact = contactFromInput(input);
@@ -110,14 +123,37 @@ export function registerSailor(state: ChampionshipState, input: RegisterInput): 
             category: input.category,
             club,
             ...contact,
-            fechas: championshipFechas,
+            fechas: [registerFecha],
             updatedAt
           }
         ]
       },
       focusFecha
     ),
-    toast: `Inscripción al campeonato · ${championshipFechas.length} fecha(s)`
+    toast: `Inscripto en ${fechaName}`
+  };
+}
+
+export function removeSailorFromFecha(
+  state: ChampionshipState,
+  sailorId: string,
+  fechaId: string
+): { state: ChampionshipState; removed: boolean } {
+  const sailor = state.sailors.find((item) => item.id === sailorId);
+  if (!sailor) return { state, removed: false };
+  const remaining = sailorFechasStored(sailor).filter((id) => id !== fechaId);
+  if (!remaining.length) {
+    return { state: removeSailor(state, sailorId), removed: true };
+  }
+  const updatedAt = Date.now();
+  return {
+    state: {
+      ...state,
+      sailors: state.sailors.map((item) =>
+        item.id === sailorId ? { ...item, fechas: remaining, updatedAt } : item
+      )
+    },
+    removed: false
   };
 }
 
@@ -161,6 +197,12 @@ export function updateSailor(
   if (!name) return { error: "Falta el nombre" };
   const club = input.club.trim().toUpperCase() || "CNA";
   const contact = contactFromInput(input, existing);
+  const validIds = new Set(allChampionshipFechaIds(state.events));
+  let fechas = sailorFechas(existing, state.events);
+  if (Array.isArray(input.fechas)) {
+    fechas = input.fechas.filter((id) => validIds.has(id)).sort();
+    if (!fechas.length) return { error: "Elegí al menos una fecha de inscripción" };
+  }
   return {
     state: {
       ...state,
@@ -175,6 +217,7 @@ export function updateSailor(
               club,
               celular: contact.celular,
               dni: contact.dni,
+              fechas,
               updatedAt: Date.now()
             }
           : sailor
@@ -308,7 +351,7 @@ export function saveFecha(
   const removedFechas = state.removedFechas.filter((stamp) => stamp.id !== next.id);
   const nextState = { ...state, events, fecha: next.id, removedFechas };
   return {
-    state: existing ? nextState : alignSailorsToChampionshipFechas(nextState)
+    state: pruneSailorFechas(nextState)
   };
 }
 
@@ -319,9 +362,10 @@ export function deleteFecha(state: ChampionshipState, id: string): ChampionshipS
   const at = Math.max(Date.now(), (target.updatedAt || 0) + 1);
   const events = state.events.filter((event) => event.id !== id);
   const remainingIds = allChampionshipFechaIds(events);
+  const valid = new Set(remainingIds);
   const sailors = state.sailors.map((sailor) => ({
     ...sailor,
-    fechas: remainingIds,
+    fechas: sailorFechasStored(sailor).filter((fechaId) => valid.has(fechaId)),
     updatedAt: at
   }));
   const fecha = state.fecha === id ? upcomingFechaId(events) : state.fecha;

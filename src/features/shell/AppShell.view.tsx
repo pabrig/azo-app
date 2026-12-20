@@ -1,10 +1,14 @@
 import { useState, type ReactNode } from "react";
 import { APP_VERSION } from "../../app/release-notes";
 import type { SyncStatus, ToastState } from "../../app/championship-context";
+import type { AppTabDef } from "../../app/tabs";
 import type { TabId } from "../../domain/types";
+import { ArchiveSeasonIntro } from "../../ui/ArchiveSeasonIntro";
 import { BottomNav, FechaBar, SyncBadge, Toast, TopNav } from "../../ui/primitives";
 import { IconLogOut } from "../../ui/nav-icons";
 import { VersionNotesDialog } from "../../ui/VersionNotesDialog";
+import type { SeasonIndex } from "../../domain/seasons";
+import { seasonHeaderSubtitle, SeasonBanner, SeasonSelect, type SeasonViewMode } from "../../ui/SeasonControls";
 
 export function AppShellView({
   sync,
@@ -20,21 +24,39 @@ export function AppShellView({
   onTab,
   canal,
   fechaBrief,
+  seasonIndex,
+  viewSeasonId,
+  seasonViewMode,
+  isAdmin,
+  onSwitchSeason,
+  onBackToActiveSeason,
+  onCloseSeasonAndStartNext,
+  navTabs,
+  fechaBarEmptyMessage,
   children
 }: {
   sync: SyncStatus;
   toast: ToastState;
   tab: TabId;
+  navTabs: AppTabDef[];
   showFechaBar: boolean;
   events: { id: string; name: string }[];
   activeFechaId: string;
   onSelectFecha: (id: string) => void;
+  fechaBarEmptyMessage?: string;
   showSync: boolean;
   showLogout: boolean;
   onLogout: () => void;
   onTab: (tab: TabId) => void;
-  canal: ReactNode;
-  fechaBrief: ReactNode;
+  canal: ReactNode | null;
+  fechaBrief: ReactNode | null;
+  seasonIndex: SeasonIndex;
+  viewSeasonId: string;
+  seasonViewMode: SeasonViewMode;
+  isAdmin: boolean;
+  onSwitchSeason: (id: string) => void;
+  onBackToActiveSeason: () => void;
+  onCloseSeasonAndStartNext?: () => void;
   children: ReactNode;
 }) {
   const [versionNotesOpen, setVersionNotesOpen] = useState(false);
@@ -65,11 +87,12 @@ export function AppShellView({
                   </button>
                 </div>
                 <p className="text-[10px] lg:text-[11px] text-cyan-400/85 truncate leading-tight">
-                  Campeonato Vela Ligera
+                  Vela ligera · {seasonHeaderSubtitle(seasonIndex, viewSeasonId)}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
+              <SeasonSelect index={seasonIndex} viewSeasonId={viewSeasonId} onChange={onSwitchSeason} />
               {showSync ? <SyncBadge mode={sync.mode} label={sync.label} /> : null}
               {showLogout ? (
                 <button
@@ -84,24 +107,52 @@ export function AppShellView({
               ) : null}
             </div>
           </div>
-          <TopNav tab={tab} onChange={onTab} />
+          <TopNav tab={tab} tabs={navTabs} onChange={onTab} />
         </div>
       </header>
 
       <main className="app-main flex-1 min-h-0 overflow-y-auto">
         <div className="app-main-inner space-y-2.5 sm:space-y-3 lg:space-y-4">
+          {seasonViewMode === "archive" ? (
+            <ArchiveSeasonIntro
+              seasonLabel={seasonIndex.seasons.find((item) => item.id === viewSeasonId)?.label || viewSeasonId}
+              activeSeasonLabel={
+                seasonIndex.seasons.find((item) => item.id === seasonIndex.activeId)?.label || seasonIndex.activeId
+              }
+              onBackToActive={onBackToActiveSeason}
+            />
+          ) : (
+            <SeasonBanner
+              mode={seasonViewMode}
+              label={seasonIndex.seasons.find((item) => item.id === viewSeasonId)?.label || viewSeasonId}
+              activeLabel={
+                seasonIndex.seasons.find((item) => item.id === seasonIndex.activeId)?.label || seasonIndex.activeId
+              }
+              nextSeasonLabel={
+                seasonIndex.seasons.find((item) => Number(item.id) > Number(seasonIndex.activeId))?.label
+              }
+              isAdmin={isAdmin}
+              onBackToActive={onBackToActiveSeason}
+              onStartNewSeason={onCloseSeasonAndStartNext}
+            />
+          )}
           {canal}
           {fechaBrief}
           {showFechaBar ? (
             <div className="fecha-bar-wrap bg-sea-900/60 p-1 lg:p-1.5 rounded-xl border border-white/10">
-              <FechaBar events={events} activeId={activeFechaId} onSelect={onSelectFecha} />
+              <FechaBar
+                events={events}
+                activeId={activeFechaId}
+                onSelect={onSelectFecha}
+                emptyMessage={fechaBarEmptyMessage}
+              />
             </div>
           ) : null}
           {children}
         </div>
       </main>
 
-      <BottomNav tab={tab} onChange={onTab} />
+      <BottomNav tab={tab} tabs={navTabs} onChange={onTab} />
       <Toast text={toast.text} visible={toast.visible} />
       <VersionNotesDialog open={versionNotesOpen} onClose={() => setVersionNotesOpen(false)} />
     </div>

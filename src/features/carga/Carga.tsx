@@ -1,5 +1,7 @@
 import type { FormEvent } from "react";
 import { useChampionship } from "../../app/championship-context";
+import { confirmSaveScore } from "../../ui/commission-messages";
+import { useConfirm } from "../../ui/confirm";
 import { classNames, currentEvent, filteredSailors, formatDay, resultsClassFilter } from "../../domain/model";
 import { clampRacesCount } from "../../domain/race-slots";
 import { canonicalScoreCell } from "../../domain/score-entry";
@@ -9,6 +11,7 @@ import { CargaView } from "./Carga.view";
 
 export function Carga() {
   const api = useChampionship();
+  const confirm = useConfirm();
   const event = currentEvent(api.state);
   const filter = resultsClassFilter(api.state);
   const subtitle = event
@@ -37,7 +40,19 @@ export function Carga() {
       scoresFor={(sailorId) => (event ? event.scores[sailorId] || [] : [])}
       onUnlock={onUnlock}
       onClassFilter={api.setClassFilter}
-      onScore={api.updateScore}
+      onScore={async (sailorId, raceIndex, value, meta) => {
+        const ok = await confirm(
+          confirmSaveScore({
+            sailNumber: meta.sailNumber,
+            sailorName: meta.sailorName,
+            raceNumber: raceIndex + 1,
+            previous: meta.previous,
+            next: value
+          })
+        );
+        if (!ok) return false;
+        return api.updateScore(sailorId, raceIndex, value);
+      }}
       raceCellLegend={
         event
           ? (sailor: Sailor, raceIndex: number) => {

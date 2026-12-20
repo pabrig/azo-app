@@ -5,6 +5,7 @@ import { readFileAsDataUrl } from "../../data/read-file";
 import { DEFAULT_AVISOS, DEFAULT_CLASS_CATEGORIES } from "../../domain/defaults";
 import { boatClasses, suggestNextFechaName } from "../../domain/model";
 import { occupiedRaceCount } from "../../domain/race-slots";
+import { confirmSaveClass, confirmSaveFecha, toastFail } from "../../ui/commission-messages";
 import { useConfirm } from "../../ui/confirm";
 import { FechasView, type ClassFormState, type FechaFormState } from "./Fechas.view";
 
@@ -70,6 +71,8 @@ export function Fechas() {
         });
         if (!ok) return;
       }
+      const confirmed = await confirm(confirmSaveFecha(!fechaForm.id, fechaForm.name));
+      if (!confirmed) return;
       const arUpload = pdfUpload(data.get("ar"));
       const irUpload = pdfUpload(data.get("ir"));
       const ar = arUpload ? { name: arUpload.name, dataUrl: await readFileAsDataUrl(arUpload.file) } : undefined;
@@ -77,7 +80,8 @@ export function Fechas() {
       const saved = api.saveFecha({ ...fechaForm, ar, ir });
       if (saved) closeFechaEditor();
     } catch (error) {
-      api.showToast(error instanceof Error ? error.message : "No se pudo leer el archivo");
+      const detail = error instanceof Error ? error.message : "leer el archivo PDF";
+      api.showToast(toastFail(detail));
     }
   }
 
@@ -99,8 +103,10 @@ export function Fechas() {
       classForm={classForm}
       classFormOpen={classFormOpen}
       onClassForm={(patch) => setClassForm((current) => ({ ...current, ...patch }))}
-      onSaveClass={(event) => {
+      onSaveClass={async (event) => {
         event.preventDefault();
+        const confirmed = await confirm(confirmSaveClass(!classForm.original, classForm.name));
+        if (!confirmed) return;
         const saved = api.saveBoatClass({
           name: classForm.name,
           original: classForm.original,
@@ -146,7 +152,8 @@ export function Fechas() {
           confirmLabel: "Borrar",
           danger: true
         });
-        if (ok && !api.deleteBoatClass(name)) return;
+        if (!ok) return;
+        api.deleteBoatClass(name);
       }}
       fechaForm={fechaForm}
       fechaFormRef={fechaFormRef}
@@ -193,8 +200,7 @@ export function Fechas() {
           danger: true
         });
         if (!ok) return;
-        api.deleteFecha(id);
-        if (fechaForm.id === id) closeFechaEditor();
+        if (api.deleteFecha(id) && fechaForm.id === id) closeFechaEditor();
       }}
       onDownload={(id, kind) => {
         const event = api.state.events.find((item) => item.id === id);

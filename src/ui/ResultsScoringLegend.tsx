@@ -1,6 +1,32 @@
 import { ScoreCellLegend } from "./ScoreCellLegend";
 
-export function ResultsScoringLegend({ scope }: { scope: "fecha" | "final" }) {
+export function ResultsScoringLegend({
+  scope,
+  archive
+}: {
+  scope: "fecha" | "final";
+  archive?: boolean;
+}) {
+  if (archive) {
+    return (
+      <section className="results-scoring-legend results-scoring-legend--compact" aria-label="Cómo leer la tabla">
+        <p className="text-[11px] text-slate-400 leading-relaxed">
+          {scope === "final" ? (
+            <>
+              <strong className="font-semibold text-slate-300">Total</strong> = suma de todas las fechas (menor gana).
+              Cada columna es el neto de esa fecha.
+            </>
+          ) : (
+            <>
+              <strong className="font-semibold text-slate-300">Neto</strong> = puntos de las regatas del día, con
+              descartes ya aplicados. Menor es mejor.
+            </>
+          )}
+        </p>
+      </section>
+    );
+  }
+
   return (
     <section className="results-scoring-legend" aria-label="Leyenda de puntuación">
       <h3 className="results-scoring-legend__title">Cómo leer la tabla</h3>
@@ -34,8 +60,8 @@ export function ResultsScoringLegend({ scope }: { scope: "fecha" | "final" }) {
       {scope === "final" ? (
         <div className="results-scoring-legend__footnote">
           <p>
-            Inscripción al campeonato completo: fechas ya corridas sin resultado →{" "}
-            <strong className="font-semibold text-slate-400">DNC</strong>.
+            Sin inscripción a una fecha (o sin resultado cargado en fecha cerrada) →{" "}
+            <strong className="font-semibold text-slate-400">DNC</strong> con la flota inscripta de esa fecha.
           </p>
           <p>
             <strong className="font-semibold text-slate-400">0</strong> = fecha futura sin puntaje publicado aún.

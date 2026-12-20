@@ -1,6 +1,6 @@
 import { defaultBoatClasses, DEFAULT_WHATSAPP } from "./defaults";
 import { applyCanonicalClassNames } from "./migrate-championship";
-import { alignSailorsToChampionshipFechas, upcomingFechaId } from "./model";
+import { pruneSailorFechas, upcomingFechaId } from "./model";
 import {
   applyRemovedFechas,
   boatClasses,
@@ -239,7 +239,7 @@ export function mergeRemote(state: ChampionshipState, row: unknown): Championshi
     ...mergeClassesMeta(state.classes, state.classesAt || 0, parsed.classes, parsed.classesAt || 0),
     fecha: events.some((event) => event.id === state.fecha) ? state.fecha : upcomingFechaId(events)
   });
-  return alignSailorsToChampionshipFechas(merged);
+  return pruneSailorFechas(merged);
 }
 
 function asCloudRow(row: unknown): CloudRow | null {

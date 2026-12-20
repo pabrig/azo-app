@@ -39,7 +39,12 @@ export function CargaView({
   scoresFor: (sailorId: string) => Array<string | null | undefined>;
   onUnlock: (event: FormEvent<HTMLFormElement>) => void;
   onClassFilter: (value: string) => void;
-  onScore: (sailorId: string, raceIndex: number, value: string) => void;
+  onScore: (
+    sailorId: string,
+    raceIndex: number,
+    value: string,
+    meta: { sailNumber: string; sailorName: string; previous: string; next: string }
+  ) => boolean | Promise<boolean>;
   raceCellLegend?: (sailor: Sailor, raceIndex: number) => string | null;
 }) {
   const [pick, setPick] = useState<ScorePick | null>(null);
@@ -183,9 +188,20 @@ export function CargaView({
         {pick ? (
           <ScorePad
             value={pick.value}
-            onPick={(value) => {
-              onScore(pick.sailorId, pick.raceIndex, value);
-              setPick(null);
+            onPick={async (value) => {
+              const previous = canonicalScoreCell(pick.value);
+              const next = canonicalScoreCell(value);
+              if (previous === next) {
+                setPick(null);
+                return;
+              }
+              const saved = await onScore(pick.sailorId, pick.raceIndex, value, {
+                sailNumber: pick.sailNumber,
+                sailorName: pick.sailorName,
+                previous: pick.value,
+                next: value
+              });
+              if (saved) setPick(null);
             }}
           />
         ) : null}
@@ -194,7 +210,7 @@ export function CargaView({
   );
 }
 
-function ScorePad({ value, onPick }: { value: string; onPick: (value: string) => void }) {
+function ScorePad({ value, onPick }: { value: string; onPick: (value: string) => void | Promise<void> }) {
   return (
     <div>
       <div className="score-pad">

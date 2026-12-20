@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
 import { useChampionship } from "../../app/championship-context";
 import { officialWhatsApp } from "../../domain/model";
+import { confirmSaveWhatsapp } from "../../ui/commission-messages";
+import { useConfirm } from "../../ui/confirm";
 import { CanalOficialView } from "./CanalOficial.view";
 
 export function CanalOficial() {
   const api = useChampionship();
+  const confirm = useConfirm();
   const current = officialWhatsApp(api.state);
   const [editing, setEditing] = useState(false);
   const [draftUrl, setDraftUrl] = useState(current);
@@ -37,7 +40,9 @@ export function CanalOficial() {
         setEditing(true);
       }}
       onDraftUrl={setDraftUrl}
-      onSave={() => {
+      onSave={async () => {
+        const ok = await confirm(confirmSaveWhatsapp());
+        if (!ok) return;
         if (api.saveWhatsapp(draftUrl)) setEditing(false);
       }}
       onCancel={() => setEditing(false)}

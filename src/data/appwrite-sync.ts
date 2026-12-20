@@ -31,6 +31,7 @@ export function createCloudSync(options: {
   applyRemote: (row: unknown) => void;
   applyState: (state: ChampionshipState) => void;
   onStatus: (mode: SyncMode, label: string) => void;
+  canPush: () => boolean;
 }): CloudSync {
   let ready = false;
   let connecting = false;
@@ -72,7 +73,7 @@ export function createCloudSync(options: {
   let pushAgain = false;
 
   async function push() {
-    if (!ready || disposed) return;
+    if (!ready || disposed || !options.canPush()) return;
     if (pushing) {
       pushAgain = true;
       return pushing;
@@ -134,7 +135,7 @@ export function createCloudSync(options: {
   }
 
   function schedule() {
-    if (disposed) return;
+    if (disposed || !options.canPush()) return;
     if (applying) {
       pushAfterApply = true;
       return;

@@ -8,11 +8,13 @@ import {
   isFechaRegistrationClosed,
   preferredClassName,
   sailorFechas,
+  sailorFechasStored,
   sailorsInFecha
 } from "../../domain/model";
 import { InscripcionView, type InscripcionDraft } from "./Inscripcion.view";
 import { AppModal } from "../../ui/AppModal";
 import { Field, controlClass } from "../../ui/primitives";
+import { confirmSaveSailor } from "../../ui/commission-messages";
 import { useConfirm } from "../../ui/confirm";
 import type { Sailor } from "../../domain/types";
 
@@ -22,6 +24,7 @@ export function Inscripcion() {
   const event = currentEvent(api.state);
   const classes = classNames(api.state);
   const [editing, setEditing] = useState<Sailor | null>(null);
+  const [editingFechas, setEditingFechas] = useState<string[]>([]);
   const [draft, setDraft] = useState<InscripcionDraft>(() => ({
     sailNumber: "",
     boatClass: preferredClassName(api.state),
@@ -59,9 +62,18 @@ export function Inscripcion() {
   const canRegister =
     api.isAdmin || !registrationEvent || !isFechaRegistrationClosed(registrationEvent);
 
-  function onSubmit(eventForm: FormEvent) {
+  async function onSubmit(eventForm: FormEvent) {
     eventForm.preventDefault();
     if (!canRegister) return;
+    if (api.isAdmin) {
+      const fechaName = fechaLabel(api.state.events, draft.fecha);
+      const ok = await confirm({
+        title: "Confirmar inscripción",
+        message: `¿Inscribir a ${draft.name.trim() || "este timonel"} en ${fechaName}?`,
+        confirmLabel: "Inscribir"
+      });
+      if (!ok) return;
+    }
     api.registerSailor({
       sailNumber: draft.sailNumber,
       boatClass: draft.boatClass,
@@ -104,23 +116,31 @@ export function Inscripcion() {
         setDraft((current) => ({ ...current, ...patch }));
       }}
       onSubmit={onSubmit}
+      readOnly={api.isSeasonReadOnly}
       onEdit={(id) => {
         const sailor = api.state.sailors.find((item) => item.id === id);
-        if (sailor) setEditing({ ...sailor });
+        if (sailor) {
+          setEditing({ ...sailor });
+          setEditingFechas(sailorFechasStored(sailor).length ? sailorFechasStored(sailor) : sailorFechas(sailor, api.state.events));
+        }
       }}
       onDelete={async (id) => {
         if (!api.isAdmin) {
           api.deleteSailor(id);
           return;
         }
+        const fechaId = event?.id;
         const ok = await confirm({
-          title: "Eliminar inscripto",
-          message: "Se quita a esta persona de la lista. Podés volver a inscribirla después.",
-          confirmLabel: "Eliminar",
+          title: fechaId ? "Quitar de esta fecha" : "Eliminar inscripto",
+          message: fechaId
+            ? "Dejará de estar inscripto en la fecha seleccionada. Si es su única fecha, se elimina del campeonato."
+            : "Se quita a esta persona del campeonato. Podés volver a inscribirla después.",
+          confirmLabel: fechaId ? "Quitar" : "Eliminar",
           danger: true
         });
         if (!ok) return;
-        api.deleteSailor(id);
+        if (fechaId) api.removeSailorFromFecha(id, fechaId);
+        else api.deleteSailor(id);
       }}
     />
     <AppModal
@@ -137,8 +157,10 @@ export function Inscripcion() {
           <button
             type="button"
             className="app-modal-btn app-modal-btn--primary"
-            onClick={() => {
+            onClick={async () => {
               if (!editing) return;
+              const ok = await confirm(confirmSaveSailor(editing.name));
+              if (!ok) return;
               const category = editCategories.includes(editing.category)
                 ? editing.category
                 : editCategories[0] || "General";
@@ -151,7 +173,8 @@ export function Inscripcion() {
                   category,
                   club: editing.club,
                   celular: editing.celular,
-                  dni: editing.dni
+                  dni: editing.dni,
+                  fechas: editingFechas
                 })
               ) {
                 setEditing(null);
@@ -232,6 +255,34 @@ export function Inscripcion() {
               />
             </Field>
           </div>
+          <Field label="Inscripción por fecha">
+            <div className="space-y-1.5 max-h-40 overflow-y-auto rounded-xl border border-white/10 bg-sea-900/50 p-2.5">
+              {api.state.events.map((item) => {
+                const checked = editingFechas.includes(item.id);
+                return (
+                  <label
+                    key={item.id}
+                    className="flex items-center gap-2 text-xs text-slate-200 cursor-pointer py-0.5"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => {
+                        setEditingFechas((current) =>
+                          checked ? current.filter((id) => id !== item.id) : [...current, item.id].sort()
+                        );
+                      }}
+                      className="rounded border-white/20"
+                    />
+                    <span className="truncate">{fechaLabel(api.state.events, item.id)}</span>
+                  </label>
+                );
+              })}
+            </div>
+            <p className="mt-1.5 text-[10px] text-slate-500 leading-snug">
+              La comisión puede anotar o quitar fechas sin borrar el historial del timonel en otras fechas.
+            </p>
+          </Field>
         </div>
       ) : null}
     </AppModal>

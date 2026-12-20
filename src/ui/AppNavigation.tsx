@@ -1,4 +1,4 @@
-import { APP_TABS } from "../app/tabs";
+import { APP_TABS, type AppTabDef } from "../app/tabs";
 import type { TabId } from "../domain/types";
 import { TabNavIcon } from "./nav-icons";
 
@@ -8,7 +8,7 @@ function NavTabButton({
   onChange,
   variant
 }: {
-  item: (typeof APP_TABS)[number];
+  item: AppTabDef;
   selected: boolean;
   onChange: (tab: TabId) => void;
   variant: "bottom" | "top";
@@ -45,11 +45,19 @@ function NavTabButton({
   );
 }
 
-export function BottomNav({ tab, onChange }: { tab: TabId; onChange: (tab: TabId) => void }) {
+export function BottomNav({
+  tab,
+  tabs = APP_TABS,
+  onChange
+}: {
+  tab: TabId;
+  tabs?: AppTabDef[];
+  onChange: (tab: TabId) => void;
+}) {
   return (
     <nav className="app-bottom-nav lg:hidden" aria-label="Secciones principales">
       <div className="app-bottom-nav-inner">
-        {APP_TABS.map((item) => (
+        {tabs.map((item) => (
           <NavTabButton key={item.id} item={item} selected={item.id === tab} onChange={onChange} variant="bottom" />
         ))}
       </div>
@@ -58,11 +66,19 @@ export function BottomNav({ tab, onChange }: { tab: TabId; onChange: (tab: TabId
 }
 
 /** Barra horizontal bajo el header (solo desktop). */
-export function TopNav({ tab, onChange }: { tab: TabId; onChange: (tab: TabId) => void }) {
+export function TopNav({
+  tab,
+  tabs = APP_TABS,
+  onChange
+}: {
+  tab: TabId;
+  tabs?: AppTabDef[];
+  onChange: (tab: TabId) => void;
+}) {
   return (
     <nav className="app-top-nav-wrap hidden lg:block" aria-label="Secciones principales">
       <div className="app-top-nav">
-        {APP_TABS.map((item) => (
+        {tabs.map((item) => (
           <NavTabButton key={item.id} item={item} selected={item.id === tab} onChange={onChange} variant="top" />
         ))}
       </div>

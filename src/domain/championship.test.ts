@@ -31,6 +31,7 @@ import {
   addRace,
   deleteBoatClass,
   deleteFecha,
+  removeSailorFromFecha,
   registerSailor,
   removeRace,
   removeSailor,
@@ -344,10 +345,11 @@ describe("puntaje low point", () => {
   it("fecha sin carga de comisión no suma DNC ni aparece en placa/ranking", () => {
     let state = defaultState();
     const fechaId = state.events[0].id;
+    state.events[0].date = "2030-06-01";
     state = saveFecha(state, {
       id: "",
       name: "Fecha 2",
-      date: "2026-12-01",
+      date: "2030-12-01",
       time: "12:00",
       avisos: ""
     }).state!;
@@ -366,13 +368,14 @@ describe("puntaje low point", () => {
         }
       ]
     };
+    const today = "2025-06-02";
     expect(fechaResultsStarted(state.events.find((event) => event.id === futureId)!)).toBe(false);
-    expect(dateNet(state, state.sailors[0], futureId).net).toBe(0);
+    expect(dateNet(state, state.sailors[0], futureId, today).net).toBe(0);
     expect(rankedForFecha(state, futureId)).toEqual([]);
 
     state.events.find((event) => event.id === fechaId)!.racesCount = 1;
     state = updateScore({ ...state, fecha: fechaId }, "a", 0, "1");
-    const overall = rankedOverall(state);
+    const overall = rankedOverall({ ...state, classFilter: "ILCA 6" });
     expect(overall[0].breakdown).toEqual([1]);
     expect(overall[0].net).toBe(1);
   });
@@ -1262,20 +1265,17 @@ describe("inscripción competidor", () => {
     expect(isFechaRegistrationClosed(makeFecha({ date: "" }), "2025-06-02")).toBe(false);
   });
 
-  it("al crear una fecha nueva todos los competidores aparecen inscriptos en la UI de esa fecha", () => {
+  it("al crear una fecha nueva no inscribe automáticamente a quienes solo anotaron otras fechas", () => {
     let state = defaultState();
+    const f1 = state.events[0].id;
     state = registerSailor(state, {
       sailNumber: "ARG 1",
       boatClass: "ILCA 6",
       name: "Ana",
       category: "General",
       club: "CNA",
-      fecha: state.events[0].id
+      fecha: f1
     }).state;
-    state = {
-      ...state,
-      sailors: [{ ...state.sailors[0], fechas: [state.events[0].id] }]
-    };
     state = saveFecha(state, {
       id: "",
       name: "Fecha 2",
@@ -1284,11 +1284,11 @@ describe("inscripción competidor", () => {
       avisos: ""
     }).state!;
     const f2 = state.events.find((event) => event.name === "Fecha 2")!.id;
-    expect(sailorsInFecha(state, f2).map((item) => item.name)).toEqual(["Ana"]);
-    expect(state.sailors[0].fechas).toEqual(state.events.map((event) => event.id));
+    expect(state.sailors[0].fechas).toEqual([f1]);
+    expect(sailorsInFecha(state, f2).map((item) => item.name)).toEqual([]);
   });
 
-  it("al inscribirse queda anotado en todas las fechas del campeonato", () => {
+  it("al inscribirse queda anotado solo en la fecha elegida", () => {
     let state = defaultState();
     const f1 = state.events[0].id;
     state = saveFecha(state, {
@@ -1307,10 +1307,61 @@ describe("inscripción competidor", () => {
       club: "CNA",
       fecha: f2
     }).state;
+    expect(state.sailors[0].fechas).toEqual([f2]);
+    state = registerSailor(state, {
+      sailNumber: "ARG 1",
+      boatClass: "ILCA 6",
+      name: "Ana",
+      category: "General",
+      club: "CNA",
+      fecha: f1
+    }).state;
     expect(state.sailors[0].fechas).toEqual([f1, f2]);
   });
 
-  it("inscripción tardía suma DNC en fechas pasadas con resultados ya cargados", () => {
+  it("sin inscripción en una fecha con resultados suma DNC en la clasificación general", () => {
+    let state = defaultState();
+    const f1 = state.events[0].id;
+    state = saveFecha(state, {
+      id: "",
+      name: "Fecha 2",
+      date: "2026-11-02",
+      time: "12:00",
+      avisos: ""
+    }).state!;
+    const f2 = state.events.find((event) => event.name === "Fecha 2")!.id;
+    state = {
+      ...state,
+      sailors: [
+        {
+          id: "a",
+          sailNumber: "1",
+          boatClass: "ILCA 6",
+          name: "Ana",
+          category: "General",
+          club: "CNA",
+          fechas: [f1, f2]
+        },
+        {
+          id: "b",
+          sailNumber: "2",
+          boatClass: "ILCA 6",
+          name: "Beto",
+          category: "General",
+          club: "CNA",
+          fechas: [f2]
+        }
+      ]
+    };
+    state.events.find((event) => event.id === f1)!.racesCount = 1;
+    state = updateScore({ ...state, fecha: f1 }, "a", 0, "1");
+    const beto = state.sailors.find((item) => item.id === "b")!;
+    const today = "2025-06-02";
+    expect(dateNet(state, beto, f1, today).net).toBe(2);
+    expect(dateNet(state, beto, f2, today).net).toBe(0);
+  });
+
+  it("inscripción tardía en fecha futura no extiende inscripción a fechas pasadas con resultados", () => {
     let state = defaultState();
     const f1 = state.events[0].id;
     state.events[0].date = "2020-06-01";
@@ -1347,12 +1398,46 @@ describe("inscripción competidor", () => {
       fecha: f2
     }).state;
     const beto = state.sailors.find((item) => item.name === "Beto")!;
-    expect(beto.fechas).toEqual([f1, f2]);
+    expect(beto.fechas).toEqual([f2]);
     const today = "2025-06-02";
-    expect(dateNet(state, beto, f1, today).net).toBe(3);
+    expect(dateNet(state, beto, f1, today).net).toBe(2);
     expect(dateNet(state, beto, f2, today).net).toBe(0);
     const overall = rankedOverall({ ...state, classFilter: "ILCA 6" });
-    expect(overall.find((item) => item.id === beto.id)?.breakdown).toEqual([3]);
+    expect(overall.find((item) => item.id === beto.id)?.breakdown).toEqual([2]);
+  });
+
+  it("comisión quita inscripción de una fecha sin borrar otras", () => {
+    let state = defaultState();
+    const f1 = state.events[0].id;
+    state = saveFecha(state, {
+      id: "",
+      name: "Fecha 2",
+      date: "2030-12-01",
+      time: "12:00",
+      avisos: ""
+    }).state!;
+    const f2 = state.events.find((event) => event.name === "Fecha 2")!.id;
+    state = registerSailor(state, {
+      sailNumber: "ARG 1",
+      boatClass: "ILCA 6",
+      name: "Ana",
+      category: "General",
+      club: "CNA",
+      fecha: f1
+    }).state;
+    state = registerSailor(state, {
+      sailNumber: "ARG 1",
+      boatClass: "ILCA 6",
+      name: "Ana",
+      category: "General",
+      club: "CNA",
+      fecha: f2
+    }).state;
+    expect(state.sailors[0].fechas).toEqual([f1, f2]);
+    state = removeSailorFromFecha(state, state.sailors[0].id, f1).state;
+    expect(state.sailors[0].fechas).toEqual([f2]);
+    expect(sailorsInFecha(state, f1)).toEqual([]);
+    expect(sailorsInFecha(state, f2).map((item) => item.name)).toEqual(["Ana"]);
   });
 
   it("fecha pasada sin carga publicada aplica DNC sobre regatas previstas en clasificación final", () => {

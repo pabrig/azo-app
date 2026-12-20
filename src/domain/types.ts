@@ -110,6 +110,7 @@ export type SailorSaveInput = {
   club: string;
   celular?: string;
   dni?: string;
+  fechas?: string[];
 };
 
 export type FechaSaveInput = {

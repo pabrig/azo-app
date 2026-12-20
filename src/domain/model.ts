@@ -367,26 +367,36 @@ export function allChampionshipFechaIds(events: Fecha[]) {
   return events.map((event) => event.id);
 }
 
-/** Inscripción al campeonato completo: todo competidor participa en cada fecha del calendario. */
-export function sailorFechas(_sailor: Sailor, events: Fecha[]) {
-  return allChampionshipFechaIds(events);
+/** Fechas del calendario en las que el timonel está inscripto. */
+export function sailorFechas(sailor: Sailor, events: Fecha[]) {
+  const valid = new Set(allChampionshipFechaIds(events));
+  const stored = sailorFechasStored(sailor);
+  if (!stored.length) return [];
+  return stored.filter((id) => valid.has(id));
 }
 
-function sailorFechasStored(sailor: Sailor) {
+export function sailorFechasStored(sailor: Sailor) {
   return Array.isArray(sailor.fechas) ? sailor.fechas : [];
 }
 
-/** Persiste en cada timonel la lista completa de fechas (sync y listados). */
-export function alignSailorsToChampionshipFechas(state: ChampionshipState): ChampionshipState {
-  const allIds = allChampionshipFechaIds(state.events);
-  if (!allIds.length || !state.sailors.length) return state;
+export function unionSailorFechaIds(sailor: Sailor, fechaId: string) {
+  const next = new Set(sailorFechasStored(sailor));
+  next.add(fechaId);
+  return [...next].sort();
+}
+
+/** Quita ids de fechas borradas; no amplía inscripciones a fechas nuevas. */
+export function pruneSailorFechas(state: ChampionshipState): ChampionshipState {
+  const valid = new Set(allChampionshipFechaIds(state.events));
+  if (!state.sailors.length) return state;
   let changed = false;
   const sailors = state.sailors.map((sailor) => {
     const stored = sailorFechasStored(sailor);
-    const complete = stored.length === allIds.length && allIds.every((id) => stored.includes(id));
-    if (complete) return sailor;
+    if (!stored.length) return sailor;
+    const pruned = stored.filter((id) => valid.has(id));
+    if (pruned.length === stored.length) return sailor;
     changed = true;
-    return { ...sailor, fechas: allIds };
+    return { ...sailor, fechas: pruned };
   });
   return changed ? { ...state, sailors } : state;
 }
