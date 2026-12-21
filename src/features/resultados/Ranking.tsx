@@ -1,12 +1,13 @@
 import { useChampionship } from "../../app/championship-context";
-import { classNames, resultsClassFilter } from "../../domain/model";
+import { classNamesWithInscripcion, resultsClassFilter } from "../../domain/model";
 import { fechasWithResults, rankedOverall } from "../../domain/scoring";
 import { ResultadosView } from "./Resultados.view";
 
 export function Ranking() {
   const api = useChampionship();
   const archive = api.seasonViewMode === "archive";
-  const filter = resultsClassFilter(api.state);
+  const filter = resultsClassFilter(api.state, null);
+  const classFilterNames = classNamesWithInscripcion(api.state, null);
   const scope = { ...api.state, classFilter: filter };
   const resultFechas = fechasWithResults(scope);
   const rows = resultFechas.length
@@ -31,7 +32,7 @@ export function Ranking() {
       stamp={new Date().toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}
       columns={resultFechas.map((event, index) => event.name.replace("Fecha ", "F") || `F${index + 1}`)}
       rows={rows}
-      classNames={classNames(api.state)}
+      classNames={classFilterNames}
       classFilter={filter}
       onClassFilter={api.setClassFilter}
       legendScope="final"

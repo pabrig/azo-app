@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useChampionship } from "../../app/championship-context";
 import { isDevHost } from "../../app/dev-host";
-import { ARCHIVE_APP_TABS, APP_TABS, isArchiveTab } from "../../app/tabs";
+import { isArchiveTab, navTabsForUser } from "../../app/tabs";
 import { CanalOficial } from "../canal/CanalOficial";
 import { downloadDoc } from "../../data/download-doc";
 import { currentEvent } from "../../domain/model";
@@ -10,8 +10,7 @@ import { FechaBriefCard } from "../fecha/FechaBriefCard";
 import { Carga } from "../carga/Carga";
 import { Fechas } from "../fechas/Fechas";
 import { Inscripcion } from "../inscripcion/Inscripcion";
-import { Placa } from "../resultados/Placa";
-import { Ranking } from "../resultados/Ranking";
+import { Clasificaciones } from "../resultados/Clasificaciones";
 import { resolveSeasonViewMode } from "../../ui/SeasonControls";
 import { AppShellView } from "./AppShell.view";
 import { useConfirm } from "../../ui/confirm";
@@ -21,7 +20,7 @@ export function AppShell() {
   const confirm = useConfirm();
   const event = currentEvent(api.state);
   const archive = api.seasonViewMode === "archive";
-  const navTabs = archive ? ARCHIVE_APP_TABS : APP_TABS;
+  const navTabs = navTabsForUser(api.isAdmin, archive);
   const fechasConResultados = api.state.events.filter(fechaResultsStarted);
   const firstResultFechaId = fechasConResultados[0]?.id ?? "";
 
@@ -32,18 +31,22 @@ export function AppShell() {
     nextSeason && resolveSeasonViewMode(api.seasonIndex, nextSeason.id) === "upcoming"
   );
 
-  const { tab, setTab, setFecha, state } = api;
+  const { tab, setTab, setFecha, setResultadosVista, resultadosVista, state, isAdmin } = api;
 
   useEffect(() => {
     if (!archive) return;
-    if (!isArchiveTab(tab)) setTab("ranking");
-  }, [archive, tab, setTab]);
+    if (!isArchiveTab(tab)) {
+      setTab("clasificaciones");
+      setResultadosVista("general");
+    }
+  }, [archive, tab, setTab, setResultadosVista]);
 
   useEffect(() => {
-    if (!archive || tab !== "placa" || !firstResultFechaId) return;
+    const vistaFecha = archive || resultadosVista === "fecha";
+    if (tab !== "clasificaciones" || !vistaFecha || !firstResultFechaId) return;
     if (fechasConResultados.some((item) => item.id === state.fecha)) return;
     setFecha(firstResultFechaId);
-  }, [archive, tab, state.fecha, firstResultFechaId, fechasConResultados, setFecha]);
+  }, [archive, tab, resultadosVista, state.fecha, firstResultFechaId, fechasConResultados, setFecha]);
 
   async function onCloseSeasonAndStartNext() {
     if (!nextSeason) return;
@@ -57,27 +60,19 @@ export function AppShell() {
     await api.closeSeasonAndStartNext();
   }
 
-  const showFechaBar = archive ? api.tab === "placa" : api.tab !== "ranking";
-  const fechaBarEvents =
-    api.tab === "placa"
-      ? (archive ? fechasConResultados : api.state.events)
-      : archive
-        ? fechasConResultados
-        : api.state.events;
+  const showCanal = !archive && tab === "inscripcion";
+  const showFechaBrief = !archive && tab === "inscripcion";
 
   return (
     <AppShellView
       sync={api.sync}
       toast={api.toast}
-      tab={api.tab}
+      tab={tab}
       navTabs={navTabs}
-      showFechaBar={showFechaBar}
-      events={fechaBarEvents.map((item) => ({ id: item.id, name: item.name }))}
+      showFechaBar={false}
+      events={[]}
       activeFechaId={api.state.fecha}
       onSelectFecha={api.setFecha}
-      fechaBarEmptyMessage={
-        archive ? "No hay fechas con resultados publicados en este campeonato." : undefined
-      }
       showSync={isDevHost()}
       showLogout={api.isAdmin && !archive}
       onLogout={api.logoutCommission}
@@ -88,10 +83,13 @@ export function AppShell() {
       onSwitchSeason={api.switchSeason}
       onBackToActiveSeason={() => api.switchSeason(api.seasonIndex.activeId)}
       onCloseSeasonAndStartNext={canStartNextSeason ? onCloseSeasonAndStartNext : undefined}
-      onTab={api.setTab}
-      canal={archive ? null : <CanalOficial />}
+      onTab={(next) => {
+        if (!navTabs.some((item) => item.id === next)) return;
+        setTab(next);
+      }}
+      canal={showCanal ? <CanalOficial /> : null}
       fechaBrief={
-        archive || api.tab === "ranking" ? null : (
+        showFechaBrief ? (
           <FechaBriefCard
             event={event}
             onDownload={(kind) => {
@@ -101,23 +99,13 @@ export function AppShell() {
               }
             }}
           />
-        )
+        ) : null
       }
     >
-      {archive ? (
-        <>
-          {api.tab === "placa" ? <Placa /> : null}
-          {api.tab === "ranking" ? <Ranking /> : null}
-        </>
-      ) : (
-        <>
-          {api.tab === "inscripcion" ? <Inscripcion /> : null}
-          {api.tab === "fechas" ? <Fechas /> : null}
-          {api.tab === "carga" ? <Carga /> : null}
-          {api.tab === "placa" ? <Placa /> : null}
-          {api.tab === "ranking" ? <Ranking /> : null}
-        </>
-      )}
+      {tab === "inscripcion" ? <Inscripcion /> : null}
+      {tab === "clasificaciones" ? <Clasificaciones /> : null}
+      {tab === "fechas" && isAdmin && !archive ? <Fechas /> : null}
+      {tab === "carga" && !archive ? <Carga /> : null}
     </AppShellView>
   );
 }

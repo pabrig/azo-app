@@ -11,6 +11,7 @@ import {
   readAdminSession,
   readViewSeasonId,
   writeAdminSession,
+  writeCompetitorSailorId,
   writeViewSeasonId
 } from "../data/local-store";
 import { fetchChampionshipRow, pushChampionshipRow } from "../data/season-cloud";
@@ -47,6 +48,7 @@ import type {
   FechaSaveInput,
   RegisterInput,
   SailorSaveInput,
+  ResultadosVista,
   TabId
 } from "../domain/types";
 import { toastFail, toastOk } from "../ui/commission-messages";
@@ -90,6 +92,7 @@ export function ChampionshipProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<ChampionshipState>(() => initialViewState(seasonIndexRef.current, viewSeasonId));
   const [isAdmin, setIsAdmin] = useState(() => readAdminSession());
   const [tab, setTab] = useState<TabId>("inscripcion");
+  const [resultadosVista, setResultadosVista] = useState<"general" | "fecha">("general");
   const [sync, setSync] = useState<SyncStatus>({ mode: "local", label: "Local" });
   const [toast, setToast] = useState<ToastState>({ text: "Listo", visible: false });
   const [whatsappFocus, setWhatsappFocus] = useState(0);
@@ -211,7 +214,8 @@ export function ChampionshipProvider({ children }: { children: ReactNode }) {
     writeViewSeasonId(id);
     setViewSeasonId(id);
     if (resolveSeasonViewMode(seasonIndex, id) === "archive") {
-      setTab("ranking");
+      setTab("clasificaciones");
+      setResultadosVista("general");
     }
     if (id === seasonIndex.activeId) {
       const active = loadLocalState();
@@ -302,10 +306,14 @@ export function ChampionshipProvider({ children }: { children: ReactNode }) {
       seasonViewMode,
       isSeasonReadOnly,
       tab,
+      resultadosVista,
       toast,
       whatsappFocus,
       showToast,
       setTab,
+      setResultadosVista(vista: ResultadosVista) {
+        setResultadosVista(vista);
+      },
       setFecha(id: string) {
         const next = selectFecha(stateRef.current, id);
         stateRef.current = next;
@@ -333,6 +341,9 @@ export function ChampionshipProvider({ children }: { children: ReactNode }) {
         }
         const result = registerSailor(stateRef.current, input);
         commit(result.state);
+        if (!isAdmin && result.sailorId) {
+          writeCompetitorSailorId(viewSeasonRef.current, result.sailorId);
+        }
         showToast(result.toast);
       },
       updateSailor(input: SailorSaveInput) {
@@ -509,7 +520,19 @@ export function ChampionshipProvider({ children }: { children: ReactNode }) {
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAdmin, state, sync, tab, toast, whatsappFocus, seasonIndex, viewSeasonId, seasonViewMode, isSeasonReadOnly]);
+  }, [
+    isAdmin,
+    state,
+    sync,
+    tab,
+    resultadosVista,
+    toast,
+    whatsappFocus,
+    seasonIndex,
+    viewSeasonId,
+    seasonViewMode,
+    isSeasonReadOnly
+  ]);
 
   return (
     <ChampionshipContext.Provider value={value}>

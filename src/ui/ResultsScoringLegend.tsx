@@ -11,17 +11,7 @@ export function ResultsScoringLegend({
     return (
       <section className="results-scoring-legend results-scoring-legend--compact" aria-label="Cómo leer la tabla">
         <p className="text-[11px] text-slate-400 leading-relaxed">
-          {scope === "final" ? (
-            <>
-              <strong className="font-semibold text-slate-300">Total</strong> = suma de todas las fechas (menor gana).
-              Cada columna es el neto de esa fecha.
-            </>
-          ) : (
-            <>
-              <strong className="font-semibold text-slate-300">Neto</strong> = puntos de las regatas del día, con
-              descartes ya aplicados. Menor es mejor.
-            </>
-          )}
+          {scope === "final" ? "Menor total gana." : "Menor neto del día gana."}
         </p>
       </section>
     );

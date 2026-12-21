@@ -3,6 +3,7 @@ import { cloudPayload, cloudView, hasCloudChampionship, mergeClassesMeta, mergeR
 import { sameBoatClass } from "./class-names";
 import { canonicalBoatClassName, migrateChampionshipState } from "./migrate-championship";
 import {
+  classNamesWithInscripcion,
   defaultState,
   isFechaRegistrationClosed,
   makeFecha,
@@ -10,6 +11,7 @@ import {
   migrateEvents,
   normalizeLoadedState,
   resolveActiveFecha,
+  resultsClassFilter,
   sailorsInFecha,
   upcomingFechaId
 } from "./model";
@@ -1235,7 +1237,7 @@ describe("inscripción competidor", () => {
     expect(resolveActiveFecha(loaded, "2026-06-15")).toBe("f2");
   });
 
-  it("tras inscribirse muestra la próxima fecha aunque el formulario use otra de referencia", () => {
+  it("tras inscribirse deja activa la fecha elegida en el alta", () => {
     let state = defaultState();
     state.events[0].date = "2020-01-01";
     state = saveFecha(state, {
@@ -1254,6 +1256,15 @@ describe("inscripción competidor", () => {
       category: "General",
       club: "CNA",
       fecha: f1
+    }).state;
+    expect(state.fecha).toBe(f1);
+    state = registerSailor(state, {
+      sailNumber: "ARG 2",
+      boatClass: "ILCA 6",
+      name: "Bo",
+      category: "General",
+      club: "CNA",
+      fecha: f2
     }).state;
     expect(state.fecha).toBe(f2);
   });
@@ -1457,5 +1468,52 @@ describe("inscripción competidor", () => {
     const today = "2025-06-02";
     expect(fechaResultsStarted(state.events[0])).toBe(false);
     expect(dateNet(state, state.sailors[0], f1, today).net).toBe(4);
+  });
+});
+
+describe("inscripción por fecha", () => {
+  it("tras inscribir deja seleccionada la fecha del alta", () => {
+    let state = defaultState();
+    const f1 = state.events[0].id;
+    state = saveFecha(state, {
+      id: "",
+      name: "Fecha 2",
+      date: "2026-11-01",
+      time: "12:00",
+      avisos: ""
+    }).state!;
+    const f2 = state.events.find((event) => event.name === "Fecha 2")!.id;
+    state = registerSailor(state, {
+      sailNumber: "ARG 9",
+      boatClass: "ILCA 6",
+      name: "Bruno Test",
+      category: "General",
+      club: "CNA",
+      fecha: f2
+    }).state;
+    expect(state.fecha).toBe(f2);
+    expect(sailorsInFecha(state, f2).some((s) => s.name === "Bruno Test")).toBe(true);
+    expect(f1).not.toBe(f2);
+  });
+});
+
+describe("filtro de clase en resultados", () => {
+  it("solo lista clases con timoneles inscriptos", () => {
+    let state = defaultState();
+    const fechaId = state.events[0].id;
+    expect(classNamesWithInscripcion(state, null)).toEqual([]);
+    expect(classNamesWithInscripcion(state, fechaId)).toEqual([]);
+    state = registerSailor(state, {
+      sailNumber: "ARG 1",
+      boatClass: "ILCA 6",
+      name: "Ana",
+      category: "General",
+      club: "CNA",
+      fecha: fechaId
+    }).state;
+    expect(classNamesWithInscripcion(state, null)).toEqual(["ILCA 6"]);
+    expect(classNamesWithInscripcion(state, fechaId)).toEqual(["ILCA 6"]);
+    expect(resultsClassFilter(state, null)).toBe("ILCA 6");
+    expect(resultsClassFilter(state, fechaId)).toBe("ILCA 6");
   });
 });

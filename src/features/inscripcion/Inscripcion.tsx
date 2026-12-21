@@ -1,5 +1,6 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useChampionship } from "../../app/championship-context";
+import { clearCompetitorSailorId, readCompetitorSailorId } from "../../data/local-store";
 import {
   categoriesForClass,
   classNames,
@@ -25,6 +26,7 @@ export function Inscripcion() {
   const classes = classNames(api.state);
   const [editing, setEditing] = useState<Sailor | null>(null);
   const [editingFechas, setEditingFechas] = useState<string[]>([]);
+  const [competitorRev, setCompetitorRev] = useState(0);
   const [draft, setDraft] = useState<InscripcionDraft>(() => ({
     sailNumber: "",
     boatClass: preferredClassName(api.state),
@@ -56,6 +58,35 @@ export function Inscripcion() {
       setDraft((current) => ({ ...current, fecha: api.state.fecha }));
     }
   }, [api.state.fecha, draft.fecha]);
+
+  const competitorSailorId = useMemo(() => {
+    if (api.isAdmin) return null;
+    return readCompetitorSailorId(api.viewSeasonId);
+  }, [api.isAdmin, api.viewSeasonId, competitorRev, api.state.sailors]);
+
+  const me = useMemo(() => {
+    if (!competitorSailorId) return null;
+    return api.state.sailors.find((item) => item.id === competitorSailorId) ?? null;
+  }, [api.state.sailors, competitorSailorId]);
+
+  const viewFechaId = draft.fecha;
+  const meOnViewFecha = Boolean(
+    me && sailorFechas(me, api.state.events).some((id) => id === viewFechaId)
+  );
+
+  useEffect(() => {
+    if (api.isAdmin || !me || meOnViewFecha) return;
+    setDraft((current) => ({
+      ...current,
+      sailNumber: me.sailNumber,
+      boatClass: me.boatClass,
+      name: me.name,
+      category: me.category,
+      club: me.club,
+      celular: me.celular || "",
+      dni: me.dni || ""
+    }));
+  }, [api.isAdmin, me, meOnViewFecha, viewFechaId]);
 
   const registrationEvent =
     api.state.events.find((item) => item.id === draft.fecha) ?? event ?? null;
@@ -109,6 +140,29 @@ export function Inscripcion() {
       }))}
       brief={event}
       canRegister={canRegister}
+      selfRegistered={!api.isAdmin && meOnViewFecha && me ? me : null}
+      selfFechaLabel={fechaLabel(api.state.events, viewFechaId)}
+      selfFechasSummary={
+        me
+          ? sailorFechas(me, api.state.events)
+              .map((id) => fechaLabel(api.state.events, id))
+              .join(" · ")
+          : ""
+      }
+      onClearSelfRegistration={() => {
+        clearCompetitorSailorId();
+        setCompetitorRev((rev) => rev + 1);
+        setDraft({
+          sailNumber: "",
+          boatClass: preferredClassName(api.state),
+          name: "",
+          category: "General",
+          club: "",
+          celular: "",
+          dni: "",
+          fecha: draft.fecha
+        });
+      }}
       sailors={sailors}
       isAdmin={api.isAdmin}
       onChange={(patch) => {
@@ -117,6 +171,10 @@ export function Inscripcion() {
       }}
       onSubmit={onSubmit}
       readOnly={api.isSeasonReadOnly}
+      onVerResultados={() => {
+        api.setResultadosVista("general");
+        api.setTab("clasificaciones");
+      }}
       onEdit={(id) => {
         const sailor = api.state.sailors.find((item) => item.id === id);
         if (sailor) {

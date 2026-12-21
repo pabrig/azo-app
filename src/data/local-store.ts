@@ -13,6 +13,38 @@ export const STORAGE_KEY = "cna_vela_state_v2";
 export const LEGACY_KEY = "cna_vela_state_v1";
 export const ADMIN_KEY = "cna_vela_admin";
 export const VIEW_SEASON_KEY = "cna_vela_view_season";
+export const COMPETITOR_KEY = "cna_vela_competitor_v1";
+
+type CompetitorBookmark = { seasonId: string; sailorId: string };
+
+export function readCompetitorSailorId(seasonId: string): string | null {
+  try {
+    const raw = localStorage.getItem(COMPETITOR_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CompetitorBookmark;
+    if (parsed.seasonId !== seasonId || !parsed.sailorId) return null;
+    return parsed.sailorId;
+  } catch {
+    return null;
+  }
+}
+
+export function writeCompetitorSailorId(seasonId: string, sailorId: string) {
+  try {
+    const payload: CompetitorBookmark = { seasonId, sailorId };
+    localStorage.setItem(COMPETITOR_KEY, JSON.stringify(payload));
+  } catch {
+    /* sin espacio */
+  }
+}
+
+export function clearCompetitorSailorId() {
+  try {
+    localStorage.removeItem(COMPETITOR_KEY);
+  } catch {
+    /* noop */
+  }
+}
 
 export function loadLocalState(): ChampionshipState {
   try {

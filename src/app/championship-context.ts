@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 import type { SeasonIndex } from "../domain/seasons";
-import type { SyncMode, TabId } from "../domain/types";
+import type { ResultadosVista, SyncMode, TabId } from "../domain/types";
 import type {
   ChampionshipState,
   ClassSaveInput,
@@ -23,9 +23,11 @@ export type ChampionshipContextValue = {
   seasonViewMode: SeasonViewMode;
   isSeasonReadOnly: boolean;
   tab: TabId;
+  resultadosVista: ResultadosVista;
   toast: ToastState;
   showToast: (message: string) => void;
   setTab: (tab: TabId) => void;
+  setResultadosVista: (vista: ResultadosVista) => void;
   setFecha: (id: string) => void;
   setClassFilter: (className: string) => void;
   switchSeason: (id: string) => void;

@@ -2,7 +2,13 @@ import type { FormEvent } from "react";
 import { useChampionship } from "../../app/championship-context";
 import { confirmSaveScore } from "../../ui/commission-messages";
 import { useConfirm } from "../../ui/confirm";
-import { classNames, currentEvent, filteredSailors, formatDay, resultsClassFilter } from "../../domain/model";
+import {
+  classNamesWithInscripcion,
+  currentEvent,
+  filteredSailors,
+  formatDay,
+  resultsClassFilter
+} from "../../domain/model";
 import { clampRacesCount } from "../../domain/race-slots";
 import { canonicalScoreCell } from "../../domain/score-entry";
 import { dateNet, formatRaceCellDisplay, formatRaceDiscardSummary, raceIndexesWithResults } from "../../domain/scoring";
@@ -13,7 +19,9 @@ export function Carga() {
   const api = useChampionship();
   const confirm = useConfirm();
   const event = currentEvent(api.state);
-  const filter = resultsClassFilter(api.state);
+  const fechaKey = event?.id ?? null;
+  const filter = resultsClassFilter(api.state, fechaKey);
+  const classFilterNames = classNamesWithInscripcion(api.state, fechaKey);
   const subtitle = event
     ? `${event.name} · ${formatDay(event.date)} ${event.time}`
     : "Creá una fecha en la pestaña Fechas.";
@@ -33,7 +41,7 @@ export function Carga() {
       hasEvent={Boolean(event)}
       subtitle={subtitle}
       summaryLine={summary?.line || ""}
-      classNames={classNames(api.state)}
+      classNames={classFilterNames}
       classFilter={filter}
       racesCount={racesCount}
       sailors={event ? filteredSailors({ ...api.state, classFilter: filter }, event.id) : []}

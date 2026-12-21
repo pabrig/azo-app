@@ -1,5 +1,5 @@
 import { useChampionship } from "../../app/championship-context";
-import { classNames, currentEvent, formatDay, resultsClassFilter } from "../../domain/model";
+import { classNamesWithInscripcion, currentEvent, formatDay, resultsClassFilter } from "../../domain/model";
 import {
   fechaResultsStarted,
   formatRaceDiscardSummary,
@@ -14,7 +14,9 @@ export function Placa() {
   const api = useChampionship();
   const archive = api.seasonViewMode === "archive";
   const event = currentEvent(api.state);
-  const filter = resultsClassFilter(api.state);
+  const fechaKey = event?.id ?? null;
+  const filter = resultsClassFilter(api.state, fechaKey);
+  const classFilterNames = classNamesWithInscripcion(api.state, fechaKey);
   const scope = { ...api.state, classFilter: filter };
   const classLabel = event ? `${filter} · ${formatDay(event.date)} ${event.time}` : filter;
   const activeRaceIndexes = event ? raceIndexesWithResults(event) : [];
@@ -64,7 +66,7 @@ export function Placa() {
               : undefined
       }
       rows={rows}
-      classNames={classNames(api.state)}
+      classNames={classFilterNames}
       classFilter={filter}
       onClassFilter={api.setClassFilter}
       pdfFilename={`Clasificacion_Fecha_${(event?.name || "fecha").replace(/\s+/g, "_")}_CNA.pdf`}

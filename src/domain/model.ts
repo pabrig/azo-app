@@ -344,6 +344,26 @@ export function classNames(state: ChampionshipState) {
   return boatClasses(state).map((item) => item.name);
 }
 
+/** Clases con al menos un timonel inscripto (global o en una fecha). */
+export function classNamesWithInscripcion(state: ChampionshipState, fechaKey: string | null = null) {
+  const pool = fechaKey ? sailorsInFecha(state, fechaKey) : state.sailors;
+  if (!pool.length) return [] as string[];
+  const configured = boatClasses(state);
+  const names: string[] = [];
+  for (const cls of configured) {
+    if (pool.some((sailor) => sameBoatClass(sailor.boatClass, cls.name))) {
+      names.push(cls.name);
+    }
+  }
+  for (const sailor of pool) {
+    const boat = sailor.boatClass?.trim();
+    if (!boat) continue;
+    if (names.some((name) => sameBoatClass(name, boat))) continue;
+    names.push(canonicalBoatClassName(boat));
+  }
+  return names;
+}
+
 export function effectiveClassFilter(state: ChampionshipState) {
   if (state.classFilter === "ALL") return "ALL";
   const filter = canonicalBoatClassName(state.classFilter);
@@ -421,17 +441,19 @@ export function categoriesForClass(state: ChampionshipState, className: string) 
   return found?.categories.length ? found.categories : [...DEFAULT_CLASS_CATEGORIES];
 }
 
-export function preferredClassName(state: ChampionshipState) {
-  const names = classNames(state);
+export function preferredClassName(state: ChampionshipState, names = classNames(state)) {
   if (names.includes("ILCA 6")) return "ILCA 6";
   return names[0] || "";
 }
 
-/** Placa y ranking: nunca “Todas”; si el estado global es ALL, usa la clase preferida. */
-export function resultsClassFilter(state: ChampionshipState) {
+/** Placa y ranking: nunca “Todas”; solo clases con inscriptos en el alcance. */
+export function resultsClassFilter(state: ChampionshipState, fechaKey: string | null = null) {
+  const active = classNamesWithInscripcion(state, fechaKey);
   const filter = effectiveClassFilter(state);
-  if (filter === "ALL") return preferredClassName(state);
-  return filter;
+  if (!active.length) return preferredClassName(state);
+  if (filter === "ALL") return preferredClassName(state, active);
+  const match = active.find((name) => sameBoatClass(name, filter));
+  return match || preferredClassName(state, active);
 }
 
 export function normalizeLoadedState(parsed: Partial<ChampionshipState> | null | undefined): ChampionshipState {

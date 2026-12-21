@@ -24,11 +24,15 @@ function NavTabButton({
       <span className="nav-tab-icon">
         <TabNavIcon tab={item.id} size={variant === "top" ? 18 : 20} />
       </span>
-      {variant === "bottom" && item.mobileLines ? (
-        <span className="nav-tab-label nav-tab-label--stacked">
-          <span>{item.mobileLines[0]}</span>
-          <span>{item.mobileLines[1]}</span>
-        </span>
+      {variant === "bottom" ? (
+        item.mobileSingleLine || !item.mobileLines ? (
+          <span className="nav-tab-label nav-tab-label--single">{item.shortLabel}</span>
+        ) : (
+          <span className="nav-tab-label nav-tab-label--stacked">
+            <span>{item.mobileLines[0]}</span>
+            <span>{item.mobileLines[1]}</span>
+          </span>
+        )
       ) : (
         <span className={`nav-tab-label ${item.mobileLines ? "nav-tab-label--stacked nav-tab-label--stacked-top" : ""}`}>
           {item.mobileLines ? (
@@ -56,7 +60,10 @@ export function BottomNav({
 }) {
   return (
     <nav className="app-bottom-nav lg:hidden" aria-label="Secciones principales">
-      <div className="app-bottom-nav-inner">
+      <div
+        className="app-bottom-nav-inner"
+        style={{ gridTemplateColumns: `repeat(${Math.min(tabs.length, 5)}, minmax(0, 1fr))` }}
+      >
         {tabs.map((item) => (
           <NavTabButton key={item.id} item={item} selected={item.id === tab} onChange={onChange} variant="bottom" />
         ))}

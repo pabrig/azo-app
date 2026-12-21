@@ -59,14 +59,7 @@ function iconForTab(tab: TabId) {
           <line x1="9" y1="16" x2="13" y2="16" />
         </>
       );
-    case "placa":
-      return (
-        <>
-          <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
-          <line x1="4" y1="22" x2="4" y2="15" />
-        </>
-      );
-    case "ranking":
+    case "clasificaciones":
       return (
         <>
           <line x1="18" y1="20" x2="18" y2="10" />

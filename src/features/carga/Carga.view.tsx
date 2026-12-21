@@ -52,8 +52,10 @@ export function CargaView({
   if (locked) {
     return (
       <Card className="space-y-3">
-        <h2 className="font-bold">Comisión de Regata</h2>
-        <p className="text-sm text-slate-400">PIN para cargar puestos, fechas, clases, canal WhatsApp y AR/IR.</p>
+        <h2 className="font-bold text-base">Acceso comisión</h2>
+        <p className="text-sm text-slate-400 leading-relaxed">
+          Solo integrantes de la Comisión. Con el PIN podés cargar resultados y editar el calendario.
+        </p>
         <form onSubmit={onUnlock} className="flex gap-2">
           <input
             name="pin"
@@ -82,15 +84,16 @@ export function CargaView({
         <div className="rounded-xl border border-white/10 bg-sea-900/50 px-3 py-2.5 space-y-1.5">
           <p className="text-[13px] font-semibold text-cyan-300 leading-snug">{summaryLine}</p>
           <p className="text-[11px] text-slate-400 leading-relaxed">
-            Tocá una celda para cargar o corregir. Clasificación Fecha y Final se actualizan al momento. La cantidad de regatas y
-            descartes se edita en Fechas, en cada fecha.
+            Tocá una celda → elegí puesto o penalización → confirmá. Regatas y descartes se ajustan en Fechas.
           </p>
         </div>
       ) : null}
 
       <div className="carga-layout">
         <div className="carga-layout__filters">
-          <ClassChips title="Clases" names={classNames} value={classFilter} onChange={onClassFilter} showAll={false} />
+          {classNames.length > 1 ? (
+            <ClassChips title="Clases" names={classNames} value={classFilter} onChange={onClassFilter} showAll={false} />
+          ) : null}
         </div>
         <p className="carga-layout__hint text-[10px] lg:text-xs text-slate-500 leading-relaxed">
           Tocá una celda para cargar o corregir, también en fechas ya corridas.

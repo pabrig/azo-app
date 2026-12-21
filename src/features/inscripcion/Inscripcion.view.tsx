@@ -1,4 +1,4 @@
-import { useEffect, useRef, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Fecha, Sailor } from "../../domain/types";
 import { Card, Field, controlClass } from "../../ui/primitives";
 
@@ -26,7 +26,12 @@ export function InscripcionView({
   onChange,
   onSubmit,
   onEdit,
-  onDelete
+  onDelete,
+  onVerResultados,
+  selfRegistered,
+  selfFechaLabel,
+  selfFechasSummary,
+  onClearSelfRegistration
 }: {
   draft: InscripcionDraft;
   classes: string[];
@@ -41,9 +46,15 @@ export function InscripcionView({
   onSubmit: (event: FormEvent) => void;
   onEdit: (id: string) => void;
   onDelete: (id: string) => void | Promise<void>;
+  onVerResultados?: () => void;
+  selfRegistered: Sailor | null;
+  selfFechaLabel: string;
+  selfFechasSummary: string;
+  onClearSelfRegistration: () => void;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
   const previousCount = useRef(sailors.length);
+  const [extraOpen, setExtraOpen] = useState(false);
 
   useEffect(() => {
     if (sailors.length > previousCount.current && listRef.current) {
@@ -55,11 +66,83 @@ export function InscripcionView({
 
   return (
     <div className="inscripcion-layout space-y-3 min-w-0">
-      {canRegister && !readOnly ? (
-      <form onSubmit={onSubmit} className="bg-sea-800 rounded-2xl p-4 lg:p-5 border border-white/10 space-y-3 shadow-lg">
-        <div className="flex items-center justify-between">
-          <h2 className="font-bold">Inscripción</h2>
-          <span className="text-[10px] uppercase tracking-wider text-cyan-400 font-semibold">Timonel</span>
+      {!readOnly && onVerResultados && !isAdmin ? (
+        <div className="inscripcion-quick grid grid-cols-2 gap-2">
+   
+        </div>
+      ) : null}
+      {selfRegistered ? (
+        <Card className="border-cyan-400/35 bg-cyan-500/10 space-y-3 shadow-lg">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h2 className="font-bold text-base text-cyan-100">Ya estás inscripto</h2>
+              <p className="text-xs text-slate-300 mt-1 leading-relaxed">{selfFechaLabel}</p>
+            </div>
+            <span className="shrink-0 text-[10px] uppercase tracking-wider text-cyan-300 font-semibold">Listo</span>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-sea-900/50 p-3 space-y-2">
+            <div className="flex items-center gap-2">
+              <span className="font-mono font-bold text-cyan-400 bg-sea-900 border border-white/10 px-2 py-1 rounded-lg text-sm">
+                {selfRegistered.sailNumber}
+              </span>
+              <p className="font-semibold text-sm min-w-0 truncate">{selfRegistered.name}</p>
+            </div>
+            <p className="text-[11px] text-slate-400">
+              {selfRegistered.boatClass} · {selfRegistered.category} · {selfRegistered.club}
+            </p>
+            {selfFechasSummary ? (
+              <p className="text-[11px] text-cyan-400/90 leading-snug">
+                <span className="text-slate-500">Tus fechas: </span>
+                {selfFechasSummary}
+              </p>
+            ) : null}
+          </div>
+          <Field label="Ver otra fecha">
+            <select
+              value={draft.fecha}
+              onChange={(event) => onChange({ fecha: event.target.value })}
+              className={controlClass}
+            >
+              {fechas.map((fecha) => (
+                <option key={fecha.id} value={fecha.id} disabled={fecha.registrationClosed}>
+                  {fecha.label}
+                  {fecha.registrationClosed ? " (cerrada)" : ""}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1.5 text-[11px] text-slate-400 leading-snug">
+              Si elegís una fecha donde todavía no estás anotado, aparece el formulario para sumarte sin repetir todo
+              desde cero.
+            </p>
+          </Field>
+          {onVerResultados ? (
+            <button
+              type="button"
+              onClick={onVerResultados}
+              className="w-full rounded-xl border border-white/15 bg-white/5 py-2.5 text-sm font-semibold text-slate-100 hover:bg-white/10"
+            >
+              Ver clasificaciones
+            </button>
+          ) : null}
+          {!readOnly ? (
+            <button
+              type="button"
+              onClick={onClearSelfRegistration}
+              className="w-full text-center text-[11px] text-slate-500 underline-offset-2 hover:text-slate-400 hover:underline"
+            >
+              Inscribir a otra persona en este dispositivo
+            </button>
+          ) : null}
+        </Card>
+      ) : canRegister && !readOnly ? (
+      <form
+        id="inscripcion-form"
+        onSubmit={onSubmit}
+        className="bg-sea-800 rounded-2xl p-4 lg:p-5 border border-white/10 space-y-3 shadow-lg"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-bold text-base">Inscribirme</h2>
+          <span className="text-[10px] uppercase tracking-wider text-cyan-400 font-semibold shrink-0">Por fecha</span>
         </div>
         <div className="grid grid-cols-2 gap-2.5">
           <Field label="Nº vela *" className="col-span-2 sm:col-span-1">
@@ -119,30 +202,39 @@ export function InscripcionView({
             />
           </Field>
         </div>
-        <div className="grid grid-cols-2 gap-2.5">
-          <Field label="Celular">
-            <input
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              placeholder="11 1234-5678"
-              value={draft.celular}
-              onChange={(event) => onChange({ celular: event.target.value })}
-              className={controlClass}
-            />
-          </Field>
-          <Field label="DNI">
-            <input
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="12345678"
-              value={draft.dni}
-              onChange={(event) => onChange({ dni: event.target.value })}
-              className={controlClass}
-            />
-          </Field>
-        </div>
-        <Field label="Fecha *">
+        <button
+          type="button"
+          className="w-full text-left text-xs font-semibold text-cyan-400/90 py-1"
+          onClick={() => setExtraOpen((open) => !open)}
+        >
+          {extraOpen ? "− Ocultar datos opcionales" : "+ Celular y DNI (opcional)"}
+        </button>
+        {extraOpen ? (
+          <div className="grid grid-cols-2 gap-2.5">
+            <Field label="Celular">
+              <input
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="11 1234-5678"
+                value={draft.celular}
+                onChange={(event) => onChange({ celular: event.target.value })}
+                className={controlClass}
+              />
+            </Field>
+            <Field label="DNI">
+              <input
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder="12345678"
+                value={draft.dni}
+                onChange={(event) => onChange({ dni: event.target.value })}
+                className={controlClass}
+              />
+            </Field>
+          </div>
+        ) : null}
+        <Field label="¿A qué fecha? *">
           <select
             required
             value={draft.fecha}
@@ -157,10 +249,7 @@ export function InscripcionView({
             ))}
           </select>
           <p className="mt-1.5 text-[11px] text-slate-400 leading-snug">
-            Al entrar se preselecciona la <strong className="font-semibold text-slate-300">próxima fecha</strong>. La
-            inscripción es <strong className="font-semibold text-slate-300">por fecha</strong>: volvé a inscribirte en
-            cada fecha en la que quieras competir. Sin inscripción, la clasificación general suma{" "}
-            <strong className="font-semibold text-slate-300">DNC</strong> según la flota de esa fecha.
+            Una inscripción por cada fecha en la que quieras regatar. La próxima fecha abierta viene preseleccionada.
           </p>
         </Field>
         <button
@@ -168,7 +257,7 @@ export function InscripcionView({
           disabled={!fechas.length}
           className="w-full bg-cyan-500 text-sea-900 font-bold py-3 rounded-xl active:scale-[0.99] disabled:opacity-50"
         >
-          Confirmar inscripción
+          Listo, inscribirme
         </button>
       </form>
       ) : (

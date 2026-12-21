@@ -72,7 +72,9 @@ export type ChampionshipState = {
 
 export type SyncMode = "live" | "error" | "local";
 
-export type TabId = "inscripcion" | "fechas" | "carga" | "placa" | "ranking";
+export type TabId = "inscripcion" | "fechas" | "carga" | "clasificaciones";
+
+export type ResultadosVista = "general" | "fecha";
 
 export type DateNet = {
   racePts: number[];

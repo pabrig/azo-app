@@ -59,7 +59,10 @@ function contactFromInput(
   };
 }
 
-export function registerSailor(state: ChampionshipState, input: RegisterInput): { state: ChampionshipState; toast: string } {
+export function registerSailor(
+  state: ChampionshipState,
+  input: RegisterInput
+): { state: ChampionshipState; toast: string; sailorId: string } {
   const sailNumber = input.sailNumber.trim().toUpperCase();
   const name = input.name.trim();
   const club = input.club.trim().toUpperCase() || "CNA";
@@ -71,9 +74,8 @@ export function registerSailor(state: ChampionshipState, input: RegisterInput): 
     state.events.find((event) => event.id === state.fecha)?.id ||
     state.events[0]?.id;
   if (!registerFecha) {
-    return { state, toast: "No hay fechas cargadas" };
+    return { state, toast: "No hay fechas cargadas", sailorId: "" };
   }
-  const focusFecha = upcomingFechaId(state.events);
   const fechaName = fechaLabel(state.events, registerFecha);
   const existing = state.sailors.find((sailor) => personKey(sailor) === personKey(person));
   if (existing) {
@@ -102,12 +104,14 @@ export function registerSailor(state: ChampionshipState, input: RegisterInput): 
               : sailor
           )
         },
-        focusFecha
+        registerFecha
       ),
-      toast: alreadyOnFecha ? `Datos actualizados · ${fechaName}` : `Inscripto en ${fechaName}`
+      toast: alreadyOnFecha ? `Datos actualizados · ${fechaName}` : `Inscripto en ${fechaName}`,
+      sailorId: existing.id
     };
   }
   const contact = contactFromInput(input);
+  const sailorId = uid();
   return {
     state: selectFecha(
       {
@@ -116,7 +120,7 @@ export function registerSailor(state: ChampionshipState, input: RegisterInput): 
         sailors: [
           ...state.sailors,
           {
-            id: uid(),
+            id: sailorId,
             sailNumber,
             boatClass: input.boatClass,
             name,
@@ -128,9 +132,10 @@ export function registerSailor(state: ChampionshipState, input: RegisterInput): 
           }
         ]
       },
-      focusFecha
+      registerFecha
     ),
-    toast: `Inscripto en ${fechaName}`
+    toast: `Inscripto en ${fechaName}`,
+    sailorId
   };
 }
 

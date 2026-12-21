@@ -88,19 +88,26 @@ export function SeasonBanner({
 export function SeasonSelect({
   index,
   viewSeasonId,
-  onChange
+  onChange,
+  layout = "compact"
 }: {
   index: SeasonIndex;
   viewSeasonId: string;
   onChange: (id: string) => void;
+  layout?: "compact" | "header";
 }) {
+  const full = layout === "header";
   return (
-    <label className="flex items-center gap-1.5 min-w-0">
-      <span className="sr-only">Temporada</span>
+    <label className={`flex items-center gap-1.5 min-w-0 ${full ? "w-full" : ""}`}>
+      <span className={full ? "shrink-0 text-[11px] font-semibold text-cyan-400/90" : "sr-only"}>Temporada</span>
       <select
         value={viewSeasonId}
         onChange={(event) => onChange(event.target.value)}
-        className="max-w-[9.5rem] sm:max-w-[11rem] truncate rounded-lg border border-white/15 bg-sea-800/90 px-2 py-1 text-[10px] sm:text-[11px] font-semibold text-cyan-300/95 focus:outline-none focus:ring-1 focus:ring-cyan-400/50"
+        className={
+          full
+            ? "w-full min-w-0 rounded-lg border border-white/15 bg-sea-800/90 px-2.5 py-2 text-xs sm:text-sm font-semibold text-cyan-100 focus:outline-none focus:ring-1 focus:ring-cyan-400/50"
+            : "max-w-[9.5rem] sm:max-w-[11rem] truncate rounded-lg border border-white/15 bg-sea-800/90 px-2 py-1 text-[10px] sm:text-[11px] font-semibold text-cyan-300/95 focus:outline-none focus:ring-1 focus:ring-cyan-400/50"
+        }
         aria-label="Elegir temporada del campeonato"
       >
         {index.seasons.map((season) => {
