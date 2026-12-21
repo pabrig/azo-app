@@ -1,0 +1,32 @@
+name: Appwrite keepalive
+
+# Plan gratuito de Appwrite Cloud: al menos una request por semana para no pausar el proyecto.
+on:
+  schedule:
+    # Lunes 15:00 UTC ≈ 12:00 Argentina (invierno). Dos disparos por semana por margen.
+    - cron: "0 15 * * 1"
+    - cron: "0 15 * * 4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: appwrite-keepalive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    name: Ping Tables DB
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: GET fila del campeonato en Appwrite
+        env:
+          # Opcional: definí secrets en el repo si cambiás de proyecto o región.
+          APPWRITE_ENDPOINT: ${{ secrets.APPWRITE_ENDPOINT }}
+          APPWRITE_PROJECT_ID: ${{ secrets.APPWRITE_PROJECT_ID }}
+          APPWRITE_DATABASE_ID: ${{ secrets.APPWRITE_DATABASE_ID }}
+          APPWRITE_TABLE_ID: ${{ secrets.APPWRITE_TABLE_ID }}
+        run: bash scripts/appwrite-keepalive.sh

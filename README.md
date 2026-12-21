@@ -55,6 +55,17 @@ Los IDs del proyecto `azoapp` están como valor por defecto en `src/config.ts`. 
 
 Sin el hostname de Vercel, el celular va a mostrar **Sin nube** / 403.
 
+### Mantener el proyecto activo (plan gratuito)
+
+Appwrite Cloud puede **pausar** el proyecto si no recibe tráfico ~una semana. En este repo hay un workflow **Appwrite keepalive** (`.github/workflows/appwrite-keepalive.yml`) que hace un `GET` liviano al row `main` de la tabla `championship` los **lunes y jueves** (vía GitHub Actions; no requiere API key, igual que la app).
+
+- Tiene que estar en la rama **default** del repo en GitHub (`main`) para que corra el `schedule`.
+- Probá manualmente: Actions → *Appwrite keepalive* → **Run workflow**.
+- Local: `bash scripts/appwrite-keepalive.sh` (usa los mismos defaults que `src/config.ts`).
+- Si cambiás de proyecto o región, opcionalmente definí secrets `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID`, `APPWRITE_DATABASE_ID`, `APPWRITE_TABLE_ID`.
+
+Alternativa sin GitHub: un monitor HTTP gratuito (p. ej. UptimeRobot) que pegue a la misma URL una vez por semana.
+
 ## Publicar (Vercel Hobby, costo cero)
 
 1. En [vercel.com/pablo-rigallis-projects](https://vercel.com/pablo-rigallis-projects) → **Add New… → Project** → importar `pabrig/azo-app`.
