@@ -6,6 +6,7 @@ import { ResultadosView } from "./Resultados.view";
 export function Ranking() {
   const api = useChampionship();
   const archive = api.seasonViewMode === "archive";
+  const upcomingEmpty = api.seasonViewMode === "upcoming" && !api.state.sailors.length;
   const filter = resultsClassFilter(api.state, null);
   const classFilterNames = classNamesWithInscripcion(api.state, null);
   const scope = { ...api.state, classFilter: filter };
@@ -27,7 +28,12 @@ export function Ranking() {
       title={archive ? "Campeonato general" : "Clasificación Final"}
       titleLine1={archive ? "Campeonato" : "Clasificación"}
       titleLine2={archive ? "general" : "Final"}
-      classLabel={filter}
+      classLabel={upcomingEmpty ? "Sin inscriptos" : filter}
+      tableEmptyLabel={
+        upcomingEmpty
+          ? `El Campeonato ${api.viewSeasonId} todavía no tiene inscriptos. Cuando abra la temporada, la clasificación se publicará acá.`
+          : undefined
+      }
       year={api.viewSeasonId}
       stamp={new Date().toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}
       columns={resultFechas.map((event, index) => event.name.replace("Fecha ", "F") || `F${index + 1}`)}
@@ -43,6 +49,8 @@ export function Ranking() {
           resultFechas.length ? undefined : (
             <p>Este campeonato archivado no tiene fechas con resultados publicados.</p>
           )
+        ) : upcomingEmpty ? (
+          <p>Elegí la temporada en curso en el header para ver resultados e inscribirte.</p>
         ) : (
           <p>
             {resultFechas.length

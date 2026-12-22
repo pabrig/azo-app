@@ -63,6 +63,20 @@ export function inferSeasonIdFromState(state: ChampionshipState): string | null 
   return years[years.length - 1];
 }
 
+/** Vista previa de una temporada futura (aún no iniciada): sin fechas ni inscriptos. */
+export function previewUpcomingSeasonState(_year: number): ChampionshipState {
+  const base = defaultState();
+  return normalizeLoadedState({
+    ...base,
+    sailors: [],
+    removedSailors: [],
+    removedFechas: [],
+    events: [],
+    fecha: "",
+    classFilter: "ALL"
+  });
+}
+
 export function defaultSeasonState(year: number): ChampionshipState {
   const events = migrateEvents([
     makeFecha({
@@ -88,9 +102,11 @@ export function defaultSeasonState(year: number): ChampionshipState {
 export function closeSeasonAndOpen(
   index: SeasonIndex,
   closingId: string,
-  openingId: string
+  openingId: string,
+  closingEpoch = 0
 ): { index: SeasonIndex; nextState: ChampionshipState } {
   const year = Number.parseInt(openingId, 10) || new Date().getFullYear();
+  const nextEpoch = (closingEpoch ?? 0) + 1;
   const nextIndex: SeasonIndex = {
     ...index,
     activeId: openingId,
@@ -101,6 +117,6 @@ export function closeSeasonAndOpen(
   };
   return {
     index: nextIndex,
-    nextState: defaultSeasonState(year)
+    nextState: { ...defaultSeasonState(year), seasonEpoch: nextEpoch }
   };
 }

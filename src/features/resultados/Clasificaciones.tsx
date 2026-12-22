@@ -7,8 +7,10 @@ import { ResultadosToolbar } from "./ResultadosToolbar";
 export function Clasificaciones() {
   const api = useChampionship();
   const archive = api.seasonViewMode === "archive";
+  const upcomingEmpty = api.seasonViewMode === "upcoming" && !api.state.sailors.length;
   const fechasConResultados = api.state.events.filter(fechaResultsStarted);
-  const fechaEvents = (archive ? fechasConResultados : api.state.events).map((item) => ({
+  const fechaSource = archive ? fechasConResultados : upcomingEmpty ? [] : api.state.events;
+  const fechaEvents = fechaSource.map((item) => ({
     id: item.id,
     name: item.name
   }));
@@ -22,7 +24,11 @@ export function Clasificaciones() {
         activeFechaId={api.state.fecha}
         onSelectFecha={api.setFecha}
         fechaEmptyMessage={
-          archive ? "No hay fechas con resultados en este campeonato." : "Todavía no hay fechas cargadas."
+          upcomingEmpty
+            ? "El campeonato todavía no tiene fechas ni inscriptos."
+            : archive
+              ? "No hay fechas con resultados en este campeonato."
+              : "Todavía no hay fechas cargadas."
         }
       />
       <div className="clasificaciones-layout__body">

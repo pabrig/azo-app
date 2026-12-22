@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CHAMP_ID, config } from "../config";
 import { createCloudSync, type CloudSync } from "../data/appwrite-sync";
 import {
+  clearArchiveState,
+  clearCompetitorSailorId,
   loadArchiveState,
   loadLocalState,
   loadSeasonIndex,
@@ -38,6 +40,7 @@ import {
   cloudRowForArchive,
   closeSeasonAndOpen,
   defaultSeasonState,
+  previewUpcomingSeasonState,
   seasonHasArchive,
   seasonLabel,
   type SeasonIndex
@@ -62,9 +65,12 @@ import {
 
 function initialViewState(index: SeasonIndex, viewSeasonId: string): ChampionshipState {
   if (viewSeasonId === index.activeId) return loadLocalState();
+  if (resolveSeasonViewMode(index, viewSeasonId) === "upcoming") {
+    const year = Number.parseInt(viewSeasonId, 10);
+    return previewUpcomingSeasonState(Number.isFinite(year) ? year : new Date().getFullYear() + 1);
+  }
   const cached = loadArchiveState(viewSeasonId);
   if (cached) return cached;
-  if (seasonHasArchive(index, viewSeasonId)) return loadLocalState();
   const year = Number.parseInt(viewSeasonId, 10);
   return defaultSeasonState(Number.isFinite(year) ? year : new Date().getFullYear() + 1);
 }
@@ -224,6 +230,14 @@ export function ChampionshipProvider({ children }: { children: ReactNode }) {
       return;
     }
     const mode = resolveSeasonViewMode(seasonIndex, id);
+    if (mode === "upcoming") {
+      clearArchiveState(id);
+      const year = Number.parseInt(id, 10);
+      const placeholder = previewUpcomingSeasonState(Number.isFinite(year) ? year : new Date().getFullYear() + 1);
+      stateRef.current = placeholder;
+      setState(placeholder);
+      return;
+    }
     const cached = loadArchiveState(id);
     if (cached) {
       stateRef.current = cached;
@@ -277,18 +291,32 @@ export function ChampionshipProvider({ children }: { children: ReactNode }) {
       console.warn(error);
       showToast("Archivo guardado en el celular; la nube puede actualizarse más tarde");
     }
-    const { index: nextIndex, nextState } = closeSeasonAndOpen(seasonIndex, closingId, nextSeason.id);
+    const { index: nextIndex, nextState } = closeSeasonAndOpen(
+      seasonIndex,
+      closingId,
+      nextSeason.id,
+      snapshot.seasonEpoch ?? 0
+    );
+    clearCompetitorSailorId();
+    clearArchiveState(nextSeason.id);
     persistSeasonIndex(nextIndex);
     seasonIndexRef.current = nextIndex;
+    writeViewSeasonId(nextSeason.id);
+    setViewSeasonId(nextSeason.id);
     setSeasonIndex(nextIndex);
-    commit(nextState);
+    stateRef.current = nextState;
+    setState(nextState);
+    const storageError = persistLocal(nextState);
+    if (storageError) showToast(storageError);
+    syncRef.current?.markApplying(true);
     try {
       await pushChampionshipRow(CHAMP_ID, nextState);
     } catch (error) {
       console.warn(error);
+      showToast(toastFail("resetear la nube; recargá y probá de nuevo"));
+    } finally {
+      syncRef.current?.markApplying(false);
     }
-    writeViewSeasonId(nextSeason.id);
-    setViewSeasonId(nextSeason.id);
     showToast(
       toastOk(
         `${seasonLabel(nextIndex, nextSeason.id)} activo. ${seasonLabel(nextIndex, closingId)} quedó archivado para consulta.`

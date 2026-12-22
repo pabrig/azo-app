@@ -19,7 +19,8 @@ export function ResultadosView({
   pdfFilename,
   legendScope,
   archive,
-  note
+  note,
+  tableEmptyLabel
 }: {
   title: string;
   titleLine1: string;
@@ -36,6 +37,7 @@ export function ResultadosView({
   legendScope: "fecha" | "final";
   archive?: boolean;
   note?: ReactNode;
+  tableEmptyLabel?: string;
 }) {
   return (
     <div className="results-layout">
@@ -60,6 +62,7 @@ export function ResultadosView({
         stamp={stamp}
         columns={columns}
         rows={rows}
+        emptyLabel={tableEmptyLabel}
       />
 
       <aside className="results-layout__margin-bottom" aria-label="Ayuda y exportación">

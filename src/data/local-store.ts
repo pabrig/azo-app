@@ -3,7 +3,6 @@ import { storedSnapshot } from "../domain/mutations";
 import {
   archiveStorageKey,
   builtInSeasonIndex,
-  inferSeasonIdFromState,
   SEASON_INDEX_KEY,
   type SeasonIndex
 } from "../domain/seasons";
@@ -78,28 +77,42 @@ export function clearLocalState() {
   localStorage.removeItem(LEGACY_KEY);
 }
 
+function normalizeSeasonIndex(parsed: SeasonIndex): SeasonIndex {
+  const fallback = builtInSeasonIndex();
+  const archived =
+    parsed.archivedCloudRows && typeof parsed.archivedCloudRows === "object"
+      ? parsed.archivedCloudRows
+      : {};
+  let activeId = parsed.activeId || fallback.activeId;
+  // No inferir la temporada activa por el año de una fecha: evita tratar 2027 como activa
+  // con el documento `main` lleno de fechas 2026.
+  if (activeId !== fallback.activeId && !archived[activeId] && !Object.keys(archived).length) {
+    const activeYear = Number.parseInt(activeId, 10);
+    const defaultYear = Number.parseInt(fallback.activeId, 10);
+    if (Number.isFinite(activeYear) && Number.isFinite(defaultYear) && activeYear > defaultYear) {
+      activeId = fallback.activeId;
+    }
+  }
+  return {
+    activeId,
+    seasons: parsed.seasons?.length ? parsed.seasons : fallback.seasons,
+    archivedCloudRows: archived
+  };
+}
+
 export function loadSeasonIndex(): SeasonIndex {
   try {
     const raw = localStorage.getItem(SEASON_INDEX_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as SeasonIndex;
       if (parsed.activeId && Array.isArray(parsed.seasons) && parsed.seasons.length) {
-        return {
-          activeId: parsed.activeId,
-          seasons: parsed.seasons,
-          archivedCloudRows:
-            parsed.archivedCloudRows && typeof parsed.archivedCloudRows === "object"
-              ? parsed.archivedCloudRows
-              : {}
-        };
+        return normalizeSeasonIndex(parsed);
       }
     }
   } catch {
     /* migración abajo */
   }
-  const index = builtInSeasonIndex();
-  const active = inferSeasonIdFromState(loadActiveSeasonState()) || index.activeId;
-  return { ...index, activeId: active };
+  return builtInSeasonIndex();
 }
 
 export function persistSeasonIndex(index: SeasonIndex) {
@@ -135,6 +148,14 @@ export function persistArchiveState(seasonId: string, state: ChampionshipState) 
     localStorage.setItem(archiveStorageKey(seasonId), JSON.stringify(storedSnapshot(state)));
   } catch {
     /* sin espacio */
+  }
+}
+
+export function clearArchiveState(seasonId: string) {
+  try {
+    localStorage.removeItem(archiveStorageKey(seasonId));
+  } catch {
+    /* noop */
   }
 }
 

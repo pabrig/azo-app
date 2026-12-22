@@ -31,7 +31,8 @@ export function InscripcionView({
   selfRegistered,
   selfFechaLabel,
   selfFechasSummary,
-  onClearSelfRegistration
+  onClearSelfRegistration,
+  seasonUpcoming
 }: {
   draft: InscripcionDraft;
   classes: string[];
@@ -51,6 +52,7 @@ export function InscripcionView({
   selfFechaLabel: string;
   selfFechasSummary: string;
   onClearSelfRegistration: () => void;
+  seasonUpcoming?: boolean;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
   const previousCount = useRef(sailors.length);
@@ -133,6 +135,14 @@ export function InscripcionView({
               Inscribir a otra persona en este dispositivo
             </button>
           ) : null}
+        </Card>
+      ) : seasonUpcoming ? (
+        <Card className="border-cyan-400/25 bg-cyan-500/5 space-y-2">
+          <h2 className="font-bold text-sm">Temporada próxima</h2>
+          <p className="text-xs text-slate-300 leading-relaxed">
+            Este campeonato todavía no está abierto: no hay fechas ni inscriptos. Volvé a la temporada en curso en el
+            header para anotarte o ver clasificaciones.
+          </p>
         </Card>
       ) : canRegister && !readOnly ? (
       <form

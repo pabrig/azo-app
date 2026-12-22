@@ -66,6 +66,19 @@ Appwrite Cloud puede **pausar** el proyecto si no recibe tráfico ~una semana. E
 
 Alternativa sin GitHub: un monitor HTTP gratuito (p. ej. UptimeRobot) que pegue a la misma URL una vez por semana.
 
+### Cerrar temporada (2026 → 2027)
+
+Desde la app (comisión): banner **Archivar … e iniciar …** en Inscripción, o:
+
+```bash
+npx tsx scripts/close-season.ts          # simulación
+npx tsx scripts/close-season.ts --apply  # archiva season-2026 en Appwrite y resetea main
+```
+
+`--apply` deja **`main`** con **0 inscriptos** y **Fecha 1** de la nueva temporada; copia el estado anterior a **`season-2026`**. También actualiza `public/dev-championship.json` para `npm run dev`.
+
+En cada navegador que ya tenía datos viejos, pegá en la consola lo que imprime el script al final (o borrá `cna_vela_state_v2` y `cna_vela_seasons_v1` y recargá).
+
 ## Publicar (Vercel Hobby, costo cero)
 
 1. En [vercel.com/pablo-rigallis-projects](https://vercel.com/pablo-rigallis-projects) → **Add New… → Project** → importar `pabrig/azo-app`.

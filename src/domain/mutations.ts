@@ -456,6 +456,7 @@ export function storedSnapshot(state: ChampionshipState) {
     removedSailors: state.removedSailors,
     removedFechas: state.removedFechas,
     whatsappAt: state.whatsappAt,
-    classesAt: state.classesAt
+    classesAt: state.classesAt,
+    seasonEpoch: state.seasonEpoch ?? 0
   };
 }

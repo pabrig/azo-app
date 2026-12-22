@@ -68,6 +68,8 @@ export type ChampionshipState = {
   removedFechas: RemovedFecha[];
   whatsappAt: number;
   classesAt: number;
+  /** Incrementa al cerrar temporada; la nube más nueva gana sobre clientes viejos. */
+  seasonEpoch?: number;
 };
 
 export type SyncMode = "live" | "error" | "local";

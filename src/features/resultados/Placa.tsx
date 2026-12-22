@@ -13,6 +13,7 @@ import { ResultadosView } from "./Resultados.view";
 export function Placa() {
   const api = useChampionship();
   const archive = api.seasonViewMode === "archive";
+  const upcomingEmpty = api.seasonViewMode === "upcoming" && !api.state.sailors.length;
   const event = currentEvent(api.state);
   const fechaKey = event?.id ?? null;
   const filter = resultsClassFilter(api.state, fechaKey);
@@ -39,7 +40,12 @@ export function Placa() {
       title={event ? (archive ? event.name : `Clasificación Fecha · ${event.name}`) : "Sin fechas"}
       titleLine1={archive ? "Resultados" : "Clasificación"}
       titleLine2={event ? (archive ? event.name : `Fecha · ${event.name}`) : "Fecha"}
-      classLabel={classLabel}
+      classLabel={upcomingEmpty ? "Sin inscriptos" : classLabel}
+      tableEmptyLabel={
+        upcomingEmpty
+          ? `El Campeonato ${api.viewSeasonId} todavía no tiene fechas con inscriptos.`
+          : undefined
+      }
       year={api.viewSeasonId}
       stamp={new Date().toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}
       columns={started && event ? placaColumns(event) : []}

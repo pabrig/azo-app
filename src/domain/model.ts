@@ -160,7 +160,8 @@ export function defaultState(): ChampionshipState {
     removedSailors: [],
     removedFechas: [],
     whatsappAt: 0,
-    classesAt: 0
+    classesAt: 0,
+    seasonEpoch: 0
   };
 }
 

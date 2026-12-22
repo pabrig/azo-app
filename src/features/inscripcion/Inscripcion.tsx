@@ -149,6 +149,7 @@ export function Inscripcion() {
               .join(" · ")
           : ""
       }
+      seasonUpcoming={api.seasonViewMode === "upcoming"}
       onClearSelfRegistration={() => {
         clearCompetitorSailorId();
         setCompetitorRev((rev) => rev + 1);

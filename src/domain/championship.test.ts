@@ -44,6 +44,7 @@ import {
   updateSailor,
   updateScore
 } from "./mutations";
+import { previewUpcomingSeasonState } from "./seasons";
 import type { ChampionshipState, Sailor } from "./types";
 
 describe("puntaje low point", () => {
@@ -1494,6 +1495,35 @@ describe("inscripción por fecha", () => {
     expect(state.fecha).toBe(f2);
     expect(sailorsInFecha(state, f2).some((s) => s.name === "Bruno Test")).toBe(true);
     expect(f1).not.toBe(f2);
+  });
+});
+
+describe("seasonEpoch en nube", () => {
+  it("reemplaza el estado local cuando la nube tiene epoch mayor", () => {
+    let local = defaultState();
+    local = registerSailor(local, {
+      sailNumber: "ARG 1",
+      boatClass: "ILCA 6",
+      name: "Local",
+      category: "General",
+      club: "CNA",
+      fecha: local.events[0].id
+    }).state;
+    expect(local.sailors.length).toBe(1);
+  const remotePayload = cloudPayload({ ...defaultState(), seasonEpoch: 2, sailors: [], events: defaultState().events });
+    const row = { sailors: remotePayload.sailors, events: remotePayload.events };
+    const merged = mergeRemote(local, row);
+    expect(merged.seasonEpoch).toBe(2);
+    expect(merged.sailors).toEqual([]);
+  });
+});
+
+describe("temporada próxima (vista previa)", () => {
+  it("Campeonato futuro sin fechas ni inscriptos", () => {
+    const state = previewUpcomingSeasonState(2027);
+    expect(state.sailors).toEqual([]);
+    expect(state.events).toEqual([]);
+    expect(state.fecha).toBe("");
   });
 });
 

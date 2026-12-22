@@ -31,7 +31,8 @@ export function ResultsCard({
   year,
   stamp,
   columns,
-  rows
+  rows,
+  emptyLabel
 }: {
   /** Título PDF / accesibilidad (completo). */
   title: string;
@@ -42,6 +43,7 @@ export function ResultsCard({
   stamp: string;
   columns: string[];
   rows: ResultRow[];
+  emptyLabel?: string;
 }) {
   const colSpan = 5 + columns.length;
   return (
@@ -124,8 +126,8 @@ export function ResultsCard({
               ))
             ) : (
               <tr>
-                <td colSpan={colSpan} className="px-3 py-6 text-center text-xs text-slate-500">
-                  Sin datos para este filtro.
+                <td colSpan={colSpan} className="px-3 py-6 text-center text-xs text-slate-500 leading-relaxed">
+                  {emptyLabel || "Sin datos para este filtro."}
                 </td>
               </tr>
             )}
