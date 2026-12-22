@@ -31,6 +31,7 @@ export function createCloudSync(options: {
   applyRemote: (row: unknown) => void;
   applyState: (state: ChampionshipState) => void;
   onStatus: (mode: SyncMode, label: string) => void;
+  canPush: () => boolean;
 }): CloudSync {
   let ready = false;
   let connecting = false;
@@ -72,7 +73,7 @@ export function createCloudSync(options: {
   let pushAgain = false;
 
   async function push() {
-    if (!ready || disposed) return;
+    if (!ready || disposed || !options.canPush()) return;
     if (pushing) {
       pushAgain = true;
       return pushing;
@@ -95,6 +96,12 @@ export function createCloudSync(options: {
     try {
       const latest = await request("GET", rowPath(CHAMP_ID));
       if (hasCloudChampionship(latest)) {
+        const remoteView = cloudView(latest);
+        if ((remoteView.seasonEpoch ?? 0) > (pending.seasonEpoch ?? 0)) {
+          options.applyState(remoteView);
+          options.onStatus("live", "Appwrite");
+          return;
+        }
         next = mergeRemote(pending, latest);
         if (syncFingerprint(next) === syncFingerprint(cloudView(latest))) {
           options.applyState(next);
@@ -134,7 +141,7 @@ export function createCloudSync(options: {
   }
 
   function schedule() {
-    if (disposed) return;
+    if (disposed || !options.canPush()) return;
     if (applying) {
       pushAfterApply = true;
       return;
@@ -195,9 +202,17 @@ export function createCloudSync(options: {
       const row = await request("GET", rowPath(CHAMP_ID));
       if (disposed) return;
       ready = true;
-      options.applyRemote(row);
+      const remoteView = cloudView(row);
+      const localEpoch = options.getState().seasonEpoch ?? 0;
+      if ((remoteView.seasonEpoch ?? 0) > localEpoch) {
+        options.applyState(remoteView);
+      } else {
+        options.applyRemote(row);
+      }
       if (!disposed && syncFingerprint(options.getState()) !== syncFingerprint(cloudView(row))) {
-        await push();
+        if ((options.getState().seasonEpoch ?? 0) >= (remoteView.seasonEpoch ?? 0)) {
+          await push();
+        }
       }
       if (!disposed) options.onStatus("live", "Appwrite");
     } catch (error) {

@@ -1,6 +1,14 @@
 import type { FormEvent } from "react";
 import { useChampionship } from "../../app/championship-context";
-import { classNames, currentEvent, filteredSailors, formatDay, resultsClassFilter } from "../../domain/model";
+import { confirmSaveScore } from "../../ui/commission-messages";
+import { useConfirm } from "../../ui/confirm";
+import {
+  classNamesWithInscripcion,
+  currentEvent,
+  filteredSailors,
+  formatDay,
+  resultsClassFilter
+} from "../../domain/model";
 import { clampRacesCount } from "../../domain/race-slots";
 import { canonicalScoreCell } from "../../domain/score-entry";
 import { dateNet, formatRaceCellDisplay, formatRaceDiscardSummary, raceIndexesWithResults } from "../../domain/scoring";
@@ -9,8 +17,11 @@ import { CargaView } from "./Carga.view";
 
 export function Carga() {
   const api = useChampionship();
+  const confirm = useConfirm();
   const event = currentEvent(api.state);
-  const filter = resultsClassFilter(api.state);
+  const fechaKey = event?.id ?? null;
+  const filter = resultsClassFilter(api.state, fechaKey);
+  const classFilterNames = classNamesWithInscripcion(api.state, fechaKey);
   const subtitle = event
     ? `${event.name} · ${formatDay(event.date)} ${event.time}`
     : "Creá una fecha en la pestaña Fechas.";
@@ -30,14 +41,26 @@ export function Carga() {
       hasEvent={Boolean(event)}
       subtitle={subtitle}
       summaryLine={summary?.line || ""}
-      classNames={classNames(api.state)}
+      classNames={classFilterNames}
       classFilter={filter}
       racesCount={racesCount}
       sailors={event ? filteredSailors({ ...api.state, classFilter: filter }, event.id) : []}
       scoresFor={(sailorId) => (event ? event.scores[sailorId] || [] : [])}
       onUnlock={onUnlock}
       onClassFilter={api.setClassFilter}
-      onScore={api.updateScore}
+      onScore={async (sailorId, raceIndex, value, meta) => {
+        const ok = await confirm(
+          confirmSaveScore({
+            sailNumber: meta.sailNumber,
+            sailorName: meta.sailorName,
+            raceNumber: raceIndex + 1,
+            previous: meta.previous,
+            next: value
+          })
+        );
+        if (!ok) return false;
+        return api.updateScore(sailorId, raceIndex, value);
+      }}
       raceCellLegend={
         event
           ? (sailor: Sailor, raceIndex: number) => {

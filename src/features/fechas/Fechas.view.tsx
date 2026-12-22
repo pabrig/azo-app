@@ -57,7 +57,7 @@ export function FechasView({
   classForm: ClassFormState;
   classFormOpen: boolean;
   onClassForm: (patch: Partial<ClassFormState>) => void;
-  onSaveClass: (event: FormEvent) => void;
+  onSaveClass: (event: FormEvent) => void | Promise<void>;
   onEditClass: (name: string) => void;
   onDeleteClass: (name: string) => void | Promise<void>;
   onBeginNewClass: () => void;

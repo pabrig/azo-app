@@ -18,7 +18,9 @@ export function ResultadosView({
   onClassFilter,
   pdfFilename,
   legendScope,
-  note
+  archive,
+  note,
+  tableEmptyLabel
 }: {
   title: string;
   titleLine1: string;
@@ -33,21 +35,23 @@ export function ResultadosView({
   onClassFilter: (value: string) => void;
   pdfFilename: string;
   legendScope: "fecha" | "final";
+  archive?: boolean;
   note?: ReactNode;
+  tableEmptyLabel?: string;
 }) {
   return (
     <div className="results-layout">
-      <div className="results-layout__filters">
-        <ClassChips
-          title="Clase"
-          names={classNames}
-          value={classFilter}
-          onChange={onClassFilter}
-          showAll={false}
-        />
-      </div>
-
-      <ResultsScoringLegend scope={legendScope} />
+      {classNames.length > 1 ? (
+        <div className="results-layout__filters">
+          <ClassChips
+            title={archive ? "Tu clase" : "Clase"}
+            names={classNames}
+            value={classFilter}
+            onChange={onClassFilter}
+            showAll={false}
+          />
+        </div>
+      ) : null}
 
       <ResultsCard
         title={title}
@@ -58,15 +62,21 @@ export function ResultadosView({
         stamp={stamp}
         columns={columns}
         rows={rows}
+        emptyLabel={tableEmptyLabel}
       />
 
-      <div className="results-layout__footer">
-        {note ? <div className="results-layout__note results-note">{note}</div> : <span />}
-        <PdfExportLink
-          disabled={!rows.length}
-          payload={{ title, classLabel, year, stamp, columns, rows, filename: pdfFilename }}
-        />
-      </div>
+      <aside className="results-layout__margin-bottom" aria-label="Ayuda y exportación">
+        {note ? <div className="results-layout__note results-note">{note}</div> : null}
+        <ResultsScoringLegend scope={legendScope} archive={archive} />
+        {!archive ? (
+          <div className="results-layout__footer">
+            <PdfExportLink
+              disabled={!rows.length}
+              payload={{ title, classLabel, year, stamp, columns, rows, filename: pdfFilename }}
+            />
+          </div>
+        ) : null}
+      </aside>
     </div>
   );
 }

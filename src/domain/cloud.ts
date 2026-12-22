@@ -1,6 +1,6 @@
 import { defaultBoatClasses, DEFAULT_WHATSAPP } from "./defaults";
 import { applyCanonicalClassNames } from "./migrate-championship";
-import { alignSailorsToChampionshipFechas, upcomingFechaId } from "./model";
+import { pruneSailorFechas, upcomingFechaId } from "./model";
 import {
   applyRemovedFechas,
   boatClasses,
@@ -26,6 +26,7 @@ export type UnwrappedEvents = {
   classesAt: number;
   removedSailors: RemovedSailor[];
   removedFechas: RemovedFecha[];
+  seasonEpoch: number;
 };
 
 export type ParsedCloud = {
@@ -37,6 +38,7 @@ export type ParsedCloud = {
   classesAt: number;
   removedSailors: RemovedSailor[];
   removedFechas: RemovedFecha[];
+  seasonEpoch: number;
 };
 
 type CloudRow = { sailors?: unknown; events?: unknown; data?: unknown };
@@ -55,7 +57,8 @@ export function wrapEventsForCloud(state: ChampionshipState) {
     whatsappUrl: officialWhatsApp(state),
     whatsappAt: state.whatsappAt || 0,
     classes: [...boatClasses(state)].sort((a, b) => a.name.localeCompare(b.name)),
-    classesAt: state.classesAt || 0
+    classesAt: state.classesAt || 0,
+    seasonEpoch: state.seasonEpoch ?? 0
   };
   const removedSailors = canonicalRemoved(state.removedSailors);
   if (removedSailors.length) payload.removedSailors = removedSailors;
@@ -72,7 +75,8 @@ export function unwrapEvents(raw: unknown): UnwrappedEvents {
     classes: null,
     classesAt: 0,
     removedSailors: [],
-    removedFechas: []
+    removedFechas: [],
+    seasonEpoch: 0
   };
   if (!raw) return empty;
   let value = raw;
@@ -91,7 +95,8 @@ export function unwrapEvents(raw: unknown): UnwrappedEvents {
       classes: null,
       classesAt: 0,
       removedSailors: [],
-      removedFechas: []
+      removedFechas: [],
+      seasonEpoch: 0
     };
   }
   if (value && typeof value === "object" && "fechas" in value) {
@@ -103,6 +108,7 @@ export function unwrapEvents(raw: unknown): UnwrappedEvents {
       classesAt?: unknown;
       removedSailors?: unknown;
       removedFechas?: unknown;
+      seasonEpoch?: unknown;
     };
     return {
       events: migrateEvents(record.fechas),
@@ -111,7 +117,8 @@ export function unwrapEvents(raw: unknown): UnwrappedEvents {
       classes: record.classes || null,
       classesAt: typeof record.classesAt === "number" ? record.classesAt : 0,
       removedSailors: parseRemoved(record.removedSailors),
-      removedFechas: parseRemovedFechas(record.removedFechas)
+      removedFechas: parseRemovedFechas(record.removedFechas),
+      seasonEpoch: typeof record.seasonEpoch === "number" ? record.seasonEpoch : 0
     };
   }
   const record = value as {
@@ -129,7 +136,8 @@ export function unwrapEvents(raw: unknown): UnwrappedEvents {
     classes: record.classes || null,
     classesAt: typeof record.classesAt === "number" ? record.classesAt : 0,
     removedSailors: parseRemoved(record.removedSailors),
-    removedFechas: parseRemovedFechas(record.removedFechas)
+    removedFechas: parseRemovedFechas(record.removedFechas),
+    seasonEpoch: 0
   };
 }
 
@@ -151,7 +159,8 @@ export function parseCloudDoc(doc: CloudRow | null | undefined): ParsedCloud {
       classes: defaultBoatClasses(),
       classesAt: 0,
       removedSailors: [],
-      removedFechas: []
+      removedFechas: [],
+      seasonEpoch: 0
     };
   }
   const sailors = typeof row.sailors === "string" ? JSON.parse(row.sailors || "[]") : row.sailors || [];
@@ -165,6 +174,7 @@ export function parseCloudDoc(doc: CloudRow | null | undefined): ParsedCloud {
     whatsappAt: unwrapped.whatsappAt,
     classes: unwrapped.classes ? migrateClasses(unwrapped.classes) : null,
     classesAt: unwrapped.classesAt,
+    seasonEpoch: unwrapped.seasonEpoch,
     removedSailors: unwrapped.removedSailors,
     removedFechas
   };
@@ -183,6 +193,7 @@ export function cloudView(row: unknown): ChampionshipState {
     removedSailors: parsed.removedSailors,
     removedFechas: parsed.removedFechas,
     classesAt: parsed.classesAt,
+    seasonEpoch: parsed.seasonEpoch,
     fecha: upcomingFechaId(events)
   };
 }
@@ -221,6 +232,11 @@ export function hasCloudChampionship(row: unknown): boolean {
 export function mergeRemote(state: ChampionshipState, row: unknown): ChampionshipState {
   if (!hasCloudChampionship(row)) return state;
   const parsed = parseCloudDoc(asCloudRow(row));
+  const remoteEpoch = parsed.seasonEpoch ?? 0;
+  const localEpoch = state.seasonEpoch ?? 0;
+  if (remoteEpoch > localEpoch) {
+    return pruneSailorFechas(cloudView(row));
+  }
   const { sailors, removedSailors, idMap } = mergeSailors(
     state.sailors,
     parsed.sailors,
@@ -237,9 +253,10 @@ export function mergeRemote(state: ChampionshipState, row: unknown): Championshi
     events,
     ...pickWhatsapp(state.whatsappUrl, state.whatsappAt || 0, parsed.whatsappUrl, parsed.whatsappAt || 0),
     ...mergeClassesMeta(state.classes, state.classesAt || 0, parsed.classes, parsed.classesAt || 0),
-    fecha: events.some((event) => event.id === state.fecha) ? state.fecha : upcomingFechaId(events)
+    fecha: events.some((event) => event.id === state.fecha) ? state.fecha : upcomingFechaId(events),
+    seasonEpoch: Math.max(localEpoch, remoteEpoch)
   });
-  return alignSailorsToChampionshipFechas(merged);
+  return pruneSailorFechas(merged);
 }
 
 function asCloudRow(row: unknown): CloudRow | null {

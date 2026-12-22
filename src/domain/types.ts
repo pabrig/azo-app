@@ -68,11 +68,15 @@ export type ChampionshipState = {
   removedFechas: RemovedFecha[];
   whatsappAt: number;
   classesAt: number;
+  /** Incrementa al cerrar temporada; la nube más nueva gana sobre clientes viejos. */
+  seasonEpoch?: number;
 };
 
 export type SyncMode = "live" | "error" | "local";
 
-export type TabId = "inscripcion" | "fechas" | "carga" | "placa" | "ranking";
+export type TabId = "inscripcion" | "fechas" | "carga" | "clasificaciones";
+
+export type ResultadosVista = "general" | "fecha";
 
 export type DateNet = {
   racePts: number[];
@@ -110,6 +114,7 @@ export type SailorSaveInput = {
   club: string;
   celular?: string;
   dni?: string;
+  fechas?: string[];
 };
 
 export type FechaSaveInput = {
